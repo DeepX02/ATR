@@ -1,0 +1,31 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- Environment / secrets ---
+.env
+.env.local
+*.log
+
+# --- Local MySQL development instance ---
+.devmysql/
+
+# --- Flask ---
+instance/
+migrations/versions/*.pyc
+
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- Project artifacts ---
+screenshots/
+*.zip
