@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Something went wrong · TicketRouter</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/errors.css') }}">
+</head>
+<body class="error-body">
+  <main class="error-card">
+    <a class="error-brand" href="{{ dashboard_url }}">
+      <span class="brand-mark">TR</span>
+      <span>TicketRouter</span>
+    </a>
+    <p class="error-code">500 · Server error</p>
+    <h1>Something went wrong</h1>
+    <p>The request could not be completed. Please try again or contact the administrator.</p>
+    <a class="btn btn-primary" href="{{ dashboard_url }}">Go to my dashboard</a>
+  </main>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>Sign in · TicketRouter</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+</head>
+<body class="login-body">
+  <main class="login-shell">
+    <section class="login-brand" aria-label="About TicketRouter">
+      <div>
+        <div class="brand-lockup">
+          <span class="brand-mark">TR</span>
+          <div>
+            <strong>TicketRouter</strong>
+            <span>Automated Ticket Assignment &amp; Routing</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="login-headline">
+        <p class="eyebrow">IT Service Desk</p>
+        <h1>Every incident. The right team. The right technician.</h1>
+        <p>
+          A single workspace for employees, technicians and managers to raise,
+          route and resolve IT incidents.
+        </p>
+        <ul class="login-points">
+          <li>
+            <span class="tick">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5"></path>
+              </svg>
+            </span>
+            Classify and route incidents consistently
+          </li>
+          <li>
+            <span class="tick">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5"></path>
+              </svg>
+            </span>
+            Balance work across support teams
+          </li>
+          <li>
+            <span class="tick">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5"></path>
+              </svg>
+            </span>
+            Track progress, workload and SLA performance
+          </li>
+        </ul>
+      </div>
+
+      <p class="login-footnote">
+        B.Tech internship project · Local demonstration build
+      </p>
+    </section>
+
+    <section class="login-panel">
+      <div class="mobile-brand">
+        <span class="brand-mark">TR</span>
+        <div class="brand-lockup">
+          <div>
+            <strong>TicketRouter</strong>
+            <span>IT Service Desk</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <p class="eyebrow">Welcome back</p>
+        <h2>Sign in to your workspace</h2>
+        <p class="subtitle">Use the email address and password issued to you.</p>
+      </div>
+
+      <form id="login-form" class="login-form" method="post" novalidate>
+        <div class="field">
+          <label for="email">Work email</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autocomplete="username"
+            inputmode="email"
+            placeholder="name@helpdesk.local"
+            required
+            autofocus
+          >
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-wrap">
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Enter your password"
+              required
+            >
+            <button
+              type="button"
+              class="reveal"
+              data-toggle-password
+              aria-controls="password"
+              aria-pressed="false"
+            >Show</button>
+          </div>
+        </div>
+
+        <div id="login-error" class="alert alert-danger login-error" role="alert" hidden></div>
+
+        <button class="btn btn-primary btn-block" type="submit" id="login-submit">
+          Sign in
+        </button>
+      </form>
+
+      <p class="login-help">
+        Development environment. Demo accounts are listed in
+        <code>README.md</code> and <code>docs/DATABASE_DOCUMENTATION.md</code>.
+      </p>
+
+      <p class="login-footnote-mobile">
+        B.Tech internship project · Local demonstration build
+      </p>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</body>
+</html>

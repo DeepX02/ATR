@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tickets.css') }}">
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('pages.employee_dashboard') }}">Dashboard</a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ url_for('pages.employee_tickets') }}">My tickets</a>
+  <span aria-hidden="true">/</span>
+  <span>New ticket</span>
+</nav>
+
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Employee workspace</p>
+    <h2>Raise a ticket</h2>
+    <p class="muted">Tell us what is wrong. Clear details help the support team resolve it faster.</p>
+  </div>
+</section>
+
+<div class="form-layout">
+  <article class="card">
+    <header class="card-header">
+      <h2>Incident details</h2>
+      <span class="badge badge-neutral">Draft</span>
+    </header>
+    <div class="card-body">
+      <form id="ticket-form" class="ticket-form" method="post" novalidate>
+        <div id="form-error" class="alert alert-danger" role="alert" hidden></div>
+
+        <div class="field">
+          <label for="short_description">
+            Short summary <span class="required" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="short_description"
+            name="short_description"
+            type="text"
+            maxlength="200"
+            placeholder="For example: Wi-Fi keeps disconnecting on the 3rd floor"
+            required
+            autofocus
+          >
+          <span class="hint">One line that captures the problem. Up to 200 characters.</span>
+          <span class="field-error" data-error-for="short_description" hidden></span>
+        </div>
+
+        <div class="field">
+          <label for="detailed_description">
+            What exactly is happening? <span class="required" aria-hidden="true">*</span>
+          </label>
+          <textarea
+            id="detailed_description"
+            name="detailed_description"
+            maxlength="5000"
+            rows="7"
+            placeholder="Describe the symptoms, any error message, when it started and what you have already tried."
+            required
+          ></textarea>
+          <span class="hint">Include error messages and steps that reproduce the problem.</span>
+          <span class="field-error" data-error-for="detailed_description" hidden></span>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="category">Category</label>
+            <select id="category" name="category">
+              <option value="">I'm not sure — send to Service Desk</option>
+              {% for category in categories %}
+                <option value="{{ category }}">{{ category }}</option>
+              {% endfor %}
+            </select>
+            <span class="hint">Choosing a category sends the ticket straight to that team.</span>
+            <span class="field-error" data-error-for="category" hidden></span>
+          </div>
+
+          <div class="field">
+            <label for="priority">How urgent is it?</label>
+            <select id="priority" name="priority">
+              {% for priority in priorities %}
+                <option value="{{ priority }}" {{ "selected" if priority == default_priority }}>{{ priority }}</option>
+              {% endfor %}
+            </select>
+            <span class="hint">Critical is for work that is completely blocked.</span>
+            <span class="field-error" data-error-for="priority" hidden></span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="additional_info">Additional information <span class="muted">(optional)</span></label>
+          <textarea
+            id="additional_info"
+            name="additional_info"
+            maxlength="2000"
+            rows="4"
+            placeholder="Asset number, location, a screen that can be contacted, or anything else useful."
+          ></textarea>
+          <span class="field-error" data-error-for="additional_info" hidden></span>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" id="ticket-submit">Submit ticket</button>
+          <a class="btn btn-secondary" href="{{ url_for('pages.employee_tickets') }}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </article>
+
+  <aside class="stack">
+    <article class="card">
+      <header class="card-header">
+        <h2>Before you submit</h2>
+      </header>
+      <div class="card-body">
+        <ul class="checklist">
+          <li>Check whether a colleague already reported the same issue.</li>
+          <li>Note the exact error text or take a screenshot reference.</li>
+          <li>Mention the device, application or location affected.</li>
+          <li>Choose <strong>Critical</strong> only when work is fully blocked.</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="card">
+      <header class="card-header">
+        <h2>What happens next</h2>
+      </header>
+      <div class="card-body">
+        <ol class="steps">
+          <li>
+            <span class="step-index">1</span>
+            <div>
+              <strong>A ticket number is created</strong>
+              <p>You are taken to the ticket page immediately.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-index">2</span>
+            <div>
+              <strong>The ticket is routed</strong>
+              <p>Your category selects the support team; no category goes to Service Desk.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-index">3</span>
+            <div>
+              <strong>You can reply at any time</strong>
+              <p>Public replies are visible to you and the support staff.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </article>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/tickets.js') }}"></script>
+{% endblock %}

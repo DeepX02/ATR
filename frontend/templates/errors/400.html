@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Request rejected · TicketRouter</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/errors.css') }}">
+</head>
+<body class="error-body">
+  <main class="error-card">
+    <a class="error-brand" href="{{ dashboard_url }}">
+      <span class="brand-mark">TR</span>
+      <span>TicketRouter</span>
+    </a>
+    <p class="error-code">400 · Bad request</p>
+    <h1>Request rejected</h1>
+    <p>The form could not be verified. Please reload the page and try again.</p>
+    {% if message %}
+      <p class="error-detail">{{ message }}</p>
+    {% endif %}
+    <a class="btn btn-primary" href="{{ dashboard_url }}">Go back</a>
+  </main>
+</body>
+</html>

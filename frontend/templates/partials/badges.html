@@ -1,0 +1,11 @@
+{% macro status_badge(status) -%}
+<span class="badge badge-status-{{ status | lower | replace(' ', '-') }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro priority_badge(priority) -%}
+<span class="badge badge-priority-{{ priority | lower }}">{{ priority }}</span>
+{%- endmacro %}
+
+{% macro role_badge(role) -%}
+<span class="badge badge-role">{{ role }}</span>
+{%- endmacro %}

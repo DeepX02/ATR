@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="welcome">
+  <div>
+    <p class="eyebrow">Manager workspace</p>
+    <h2>Welcome back, {{ g.user.name.split(" ")[0] }}.</h2>
+    <p>
+      Your manager account is active. Workload, SLA and team analytics will appear
+      here, calculated from live database records.
+    </p>
+  </div>
+  <div class="welcome-side">
+    <span class="badge badge-role">Manager</span>
+  </div>
+</section>
+
+<div class="stack">
+  <div class="grid-2">
+    {% include "partials/account_card.html" %}
+    {% include "partials/security_card.html" %}
+  </div>
+
+  <article class="card">
+    <header class="card-header">
+      <h2>Management overview</h2>
+      <span class="badge badge-neutral">Not yet enabled</span>
+    </header>
+    <div class="empty-state">
+      <div class="empty-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path>
+        </svg>
+      </div>
+      <h3>Analytics are on the way</h3>
+      <p>
+        Ticket statistics, technician workload, SLA monitoring and reporting will
+        be available here. Only real database values will be displayed.
+      </p>
+    </div>
+  </article>
+</div>
+{% endblock %}

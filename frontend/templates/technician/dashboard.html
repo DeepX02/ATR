@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="welcome">
+  <div>
+    <p class="eyebrow">Technician workspace</p>
+    <h2>Welcome back, {{ g.user.name.split(" ")[0] }}.</h2>
+    <p>
+      Your technician account is active. Assigned incidents, status updates and
+      availability controls will appear here as the next modules are enabled.
+    </p>
+  </div>
+  <div class="welcome-side">
+    <span class="badge badge-role">Technician</span>
+    {% if g.user.is_available %}
+      <span class="badge badge-ok">Available</span>
+    {% else %}
+      <span class="badge badge-warn">Unavailable</span>
+    {% endif %}
+  </div>
+</section>
+
+<div class="stack">
+  <div class="grid-2">
+    {% include "partials/account_card.html" %}
+    {% include "partials/security_card.html" %}
+  </div>
+
+  <article class="card">
+    <header class="card-header">
+      <h2>Assignment queue</h2>
+      <span class="badge badge-neutral">Not yet enabled</span>
+    </header>
+    <div class="empty-state">
+      <div class="empty-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-5.6 5.6a2 2 0 1 0 2.8 2.8l5.6-5.6a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.8-2.8Z"></path>
+        </svg>
+      </div>
+      <h3>Ticket tools are on the way</h3>
+      <p>
+        Assigned incidents, troubleshooting comments, resolution notes and
+        availability controls will be available in this workspace.
+      </p>
+    </div>
+  </article>
+</div>
+{% endblock %}

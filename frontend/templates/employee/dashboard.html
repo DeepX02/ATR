@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% from "partials/badges.html" import status_badge, priority_badge %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tickets.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Employee workspace</p>
+    <h2>Welcome back, {{ g.user.name.split(" ")[0] }}.</h2>
+    <p class="muted">
+      Raise an incident, follow its progress and keep the conversation with the
+      support team in one place.
+    </p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-primary" href="{{ url_for('pages.new_ticket') }}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"></path>
+      </svg>
+      Raise a ticket
+    </a>
+  </div>
+</section>
+
+<div class="stats-grid">
+  <article class="stat-card">
+    <span class="stat-label">Open tickets</span>
+    <strong class="stat-value">{{ stats.open }}</strong>
+    <span class="stat-hint">Waiting for or under support</span>
+  </article>
+  <article class="stat-card">
+    <span class="stat-label">In triage</span>
+    <strong class="stat-value">{{ stats.triage }}</strong>
+    <span class="stat-hint">Awaiting a support team</span>
+  </article>
+  <article class="stat-card">
+    <span class="stat-label">Resolved</span>
+    <strong class="stat-value">{{ stats.resolved }}</strong>
+    <span class="stat-hint">Resolved or closed</span>
+  </article>
+  <article class="stat-card stat-card-accent">
+    <span class="stat-label">Total raised</span>
+    <strong class="stat-value">{{ stats.total }}</strong>
+    <span class="stat-hint">All your tickets</span>
+  </article>
+</div>
+
+<div class="dashboard-layout">
+  <article class="card">
+    <header class="card-header">
+      <div>
+        <h2>Recent tickets</h2>
+        <p class="card-subtitle">Your five most recently updated tickets</p>
+      </div>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('pages.employee_tickets') }}">View all</a>
+    </header>
+    {% if recent_tickets %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Ticket</th>
+              <th scope="col">Subject</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ticket in recent_tickets %}
+            <tr>
+              <td class="nowrap">
+                <a class="ticket-number" href="{{ url_for('pages.ticket_detail', number=ticket.ticket_number) }}">
+                  {{ ticket.ticket_number }}
+                </a>
+              </td>
+              <td>
+                <a class="ticket-subject" href="{{ url_for('pages.ticket_detail', number=ticket.ticket_number) }}">
+                  {{ ticket.short_description }}
+                </a>
+                <span class="ticket-submeta">{{ ticket.category.name }} · {{ ticket.updated_at | utc("%d %b, %H:%M") }}</span>
+              </td>
+              <td>{{ priority_badge(ticket.priority) }}</td>
+              <td>{{ status_badge(ticket.status) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M4 7a2 2 0 0 1 2-2h9l5 5v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"></path>
+            <path d="M9 12h6M9 16h4"></path>
+          </svg>
+        </div>
+        <h3>No tickets yet</h3>
+        <p>When you raise an incident it will appear here with its ticket number and live status.</p>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('pages.new_ticket') }}">Raise your first ticket</a>
+      </div>
+    {% endif %}
+  </article>
+
+  <div class="stack">
+    {% include "partials/account_card.html" %}
+
+    <article class="card">
+      <header class="card-header">
+        <h2>What happens to my ticket?</h2>
+      </header>
+      <div class="card-body">
+        <ol class="steps">
+          <li>
+            <span class="step-index">1</span>
+            <div>
+              <strong>It gets a ticket number</strong>
+              <p>Every incident receives a unique <code>INC</code> number immediately.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-index">2</span>
+            <div>
+              <strong>It is routed to a team</strong>
+              <p>Your chosen category decides the support team. Not sure? It goes to Service Desk triage.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-index">3</span>
+            <div>
+              <strong>You follow the conversation</strong>
+              <p>Updates and replies appear on the ticket page, with internal staff notes kept hidden.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </article>
+  </div>
+</div>
+{% endblock %}

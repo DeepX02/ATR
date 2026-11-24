@@ -1,0 +1,42 @@
+<article class="card">
+  <header class="card-header">
+    <h2>Account</h2>
+    <span class="badge badge-role">{{ g.user.role }}</span>
+  </header>
+  <div class="card-body detail-list">
+    <div class="detail-row">
+      <span class="label">Full name</span>
+      <span class="value">{{ g.user.name }}</span>
+    </div>
+    <div class="detail-row">
+      <span class="label">Email</span>
+      <span class="value">{{ g.user.email }}</span>
+    </div>
+    <div class="detail-row">
+      <span class="label">Team</span>
+      <span class="value">{{ g.user.team.name if g.user.team else "Not assigned" }}</span>
+    </div>
+    {% if g.user.role == "technician" %}
+    <div class="detail-row">
+      <span class="label">Availability</span>
+      <span class="value">
+        {% if g.user.is_available %}
+          <span class="badge badge-ok">Available</span>
+        {% else %}
+          <span class="badge badge-warn">Unavailable</span>
+        {% endif %}
+      </span>
+    </div>
+    {% endif %}
+    <div class="detail-row">
+      <span class="label">Account status</span>
+      <span class="value">
+        {% if g.user.is_active %}
+          <span class="badge badge-ok">Active</span>
+        {% else %}
+          <span class="badge badge-danger">Disabled</span>
+        {% endif %}
+      </span>
+    </div>
+  </div>
+</article>

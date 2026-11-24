@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page not found · TicketRouter</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/errors.css') }}">
+</head>
+<body class="error-body">
+  <main class="error-card">
+    <a class="error-brand" href="{{ dashboard_url }}">
+      <span class="brand-mark">TR</span>
+      <span>TicketRouter</span>
+    </a>
+    <p class="error-code">404 · Not found</p>
+    <h1>Page not found</h1>
+    <p>The page you requested does not exist or may have been moved.</p>
+    <a class="btn btn-primary" href="{{ dashboard_url }}">Go to my dashboard</a>
+  </main>
+</body>
+</html>

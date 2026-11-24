@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% from "partials/badges.html" import status_badge, priority_badge, role_badge %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tickets.css') }}">
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  {% if g.user.role == "employee" %}
+    <a href="{{ url_for('pages.employee_dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('pages.employee_tickets') }}">My tickets</a>
+  {% elif g.user.role == "manager" %}
+    <a href="{{ url_for('pages.manager_dashboard') }}">Dashboard</a>
+  {% else %}
+    <a href="{{ url_for('pages.technician_dashboard') }}">Dashboard</a>
+  {% endif %}
+  <span aria-hidden="true">/</span>
+  <span>{{ ticket.ticket_number }}</span>
+</nav>
+
+<section class="ticket-hero">
+  <div class="ticket-hero-main">
+    <div class="ticket-title-row">
+      <span class="ticket-number ticket-number-lg">{{ ticket.ticket_number }}</span>
+      {{ status_badge(ticket.status) }}
+      {{ priority_badge(ticket.priority) }}
+    </div>
+    <h2>{{ ticket.short_description }}</h2>
+    <p class="ticket-hero-meta">
+      Raised by <strong>{{ ticket.requester.name }}</strong>
+      · {{ ticket.created_at | utc }}
+      {% if ticket.team %}· Routed to <strong>{{ ticket.team.name }}</strong>{% endif %}
+    </p>
+  </div>
+</section>
+
+<div class="detail-layout">
+  <div class="stack">
+    <article class="card">
+      <header class="card-header">
+        <h2>Description</h2>
+      </header>
+      <div class="card-body">
+        <p class="prose">{{ ticket.detailed_description }}</p>
+      </div>
+    </article>
+
+    {% if ticket.additional_info %}
+    <article class="card">
+      <header class="card-header">
+        <h2>Additional information</h2>
+      </header>
+      <div class="card-body">
+        <p class="prose">{{ ticket.additional_info }}</p>
+      </div>
+    </article>
+    {% endif %}
+
+    <article class="card" id="conversation">
+      <header class="card-header">
+        <div>
+          <h2>Conversation</h2>
+          <p class="card-subtitle">{{ comments | length }} comment{{ "" if comments | length == 1 else "s" }}</p>
+        </div>
+      </header>
+
+      <div class="card-body comment-thread">
+        {% if comments %}
+          {% for comment in comments %}
+          <article class="comment {{ 'comment-internal' if comment.is_internal }}">
+            <span class="avatar comment-avatar">{{ comment.user.name[0] | upper }}</span>
+            <div class="comment-main">
+              <div class="comment-head">
+                <div>
+                  <strong>{{ comment.user.name }}</strong>
+                  <span class="comment-meta">{{ comment.user.role }} · {{ comment.created_at | utc }}</span>
+                </div>
+                {% if comment.is_internal %}
+                  <span class="badge badge-warn">Internal note</span>
+                {% endif %}
+              </div>
+              <p class="comment-body">{{ comment.body }}</p>
+            </div>
+          </article>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state compact">
+            <h3>No comments yet</h3>
+            <p>Ask a question or add detail for the support team below.</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="comment-form-wrap">
+        <form id="comment-form" data-ticket-number="{{ ticket.ticket_number }}" novalidate>
+          <div id="comment-error" class="alert alert-danger" role="alert" hidden></div>
+          <div class="field">
+            <label for="comment-body">Add a reply</label>
+            <textarea
+              id="comment-body"
+              name="body"
+              rows="4"
+              maxlength="4000"
+              placeholder="Share an update or answer a question from the support team."
+              required
+            ></textarea>
+            <span class="field-error" data-error-for="body" hidden></span>
+          </div>
+          {% if can_write_internal %}
+          <label class="checkbox">
+            <input id="is-internal" name="is_internal" type="checkbox">
+            <span>Internal note — hidden from the employee</span>
+          </label>
+          {% endif %}
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit" id="comment-submit">Post comment</button>
+          </div>
+        </form>
+      </div>
+    </article>
+  </div>
+
+  <aside class="stack">
+    <article class="card">
+      <header class="card-header">
+        <h2>Ticket details</h2>
+      </header>
+      <div class="card-body detail-list">
+        <div class="detail-row">
+          <span class="label">Status</span>
+          <span class="value">{{ status_badge(ticket.status) }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Priority</span>
+          <span class="value">{{ priority_badge(ticket.priority) }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Category</span>
+          <span class="value">{{ ticket.category.name }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Support team</span>
+          <span class="value">{{ ticket.team.name if ticket.team else "Not routed" }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Technician</span>
+          <span class="value">
+            {% if ticket.assigned_technician %}
+              {{ ticket.assigned_technician.name }}
+            {% else %}
+              <span class="badge badge-neutral">Unassigned</span>
+            {% endif %}
+          </span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Requested by</span>
+          <span class="value">
+            {{ ticket.requester.name }}
+            {% if g.user.role != "employee" %}
+              <span class="value-sub">{{ ticket.requester.email }}</span>
+            {% endif %}
+          </span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Created</span>
+          <span class="value">{{ ticket.created_at | utc }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">SLA deadline</span>
+          <span class="value">{{ ticket.sla_deadline | utc }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">First response</span>
+          <span class="value">
+            {% if ticket.first_response_at %}
+              {{ ticket.first_response_at | utc }}
+            {% else %}
+              <span class="muted">Not yet</span>
+            {% endif %}
+          </span>
+        </div>
+        {% if ticket.resolved_at %}
+        <div class="detail-row">
+          <span class="label">Resolved</span>
+          <span class="value">{{ ticket.resolved_at | utc }}</span>
+        </div>
+        {% endif %}
+        {% if ticket.closed_at %}
+        <div class="detail-row">
+          <span class="label">Closed</span>
+          <span class="value">{{ ticket.closed_at | utc }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </article>
+
+    <article class="card">
+      <header class="card-header">
+        <h2>Status history</h2>
+      </header>
+      <div class="card-body">
+        {% if status_events %}
+        <ol class="timeline">
+          {% for event in status_events %}
+          <li class="timeline-item">
+            <span class="timeline-dot" aria-hidden="true"></span>
+            <div class="timeline-content">
+              <div class="timeline-head">
+                {{ status_badge(event.new_status) }}
+                <span class="timeline-time">{{ event.created_at | utc("%d %b, %H:%M") }}</span>
+              </div>
+              <p class="timeline-meta">
+                {% if event.changed_by_user %}
+                  by {{ event.changed_by_user.name }}
+                {% else %}
+                  by the system
+                {% endif %}
+              </p>
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+        {% else %}
+          <p class="muted small">No status changes recorded.</p>
+        {% endif %}
+      </div>
+    </article>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/tickets.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{{ page_title }} · TicketRouter</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
+  {% block styles %}{% endblock %}
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">TR</span>
+        <span class="brand-text">
+          <strong>TicketRouter</strong>
+          <span>IT Service Desk</span>
+        </span>
+      </div>
+
+      {% set endpoint = request.endpoint or "" %}
+      <nav class="side-nav" aria-label="Main navigation">
+        <a
+          class="nav-item {{ 'is-active' if endpoint == 'pages.employee_dashboard' or endpoint == 'pages.technician_dashboard' or endpoint == 'pages.manager_dashboard' }}"
+          href="{{ dashboard_url }}"
+          {% if endpoint in ['pages.employee_dashboard', 'pages.technician_dashboard', 'pages.manager_dashboard'] %}aria-current="page"{% endif %}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+          <span>Dashboard</span>
+        </a>
+
+        {% if g.user.role == "employee" %}
+        <a
+          class="nav-item {{ 'is-active' if endpoint in ['pages.employee_tickets', 'pages.ticket_detail'] }}"
+          href="{{ url_for('pages.employee_tickets') }}"
+          {% if endpoint in ['pages.employee_tickets', 'pages.ticket_detail'] %}aria-current="page"{% endif %}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 7a2 2 0 0 1 2-2h9l5 5v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"></path>
+            <path d="M9 12h6M9 16h4"></path>
+          </svg>
+          <span>My tickets</span>
+        </a>
+
+        <a
+          class="nav-item {{ 'is-active' if endpoint == 'pages.new_ticket' }}"
+          href="{{ url_for('pages.new_ticket') }}"
+          {% if endpoint == 'pages.new_ticket' %}aria-current="page"{% endif %}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 8v8M8 12h8"></path>
+          </svg>
+          <span>Raise a ticket</span>
+        </a>
+        {% endif %}
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <span class="avatar">{{ g.user.name[0] | upper }}</span>
+          <div>
+            <strong>{{ g.user.name }}</strong>
+            <span>{{ g.user.email }}</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-block" data-logout>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"></path>
+            <path d="M10 17l-5-5 5-5"></path>
+            <path d="M5 12h11"></path>
+          </svg>
+          Sign out
+        </button>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">{{ g.user.role }} workspace</p>
+          <h1>{{ page_title }}</h1>
+        </div>
+        <div class="user-chip">
+          <span class="avatar">{{ g.user.name[0] | upper }}</span>
+          <span class="user-chip-text">
+            <strong>{{ g.user.name }}</strong>
+            <span>{{ g.user.email }}</span>
+          </span>
+        </div>
+      </header>
+
+      <main class="content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

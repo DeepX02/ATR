@@ -1,0 +1,79 @@
+/* ============================================================
+   Standalone error pages
+   ============================================================ */
+
+.error-body {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  background:
+    radial-gradient(900px 400px at 15% 0%, rgba(15, 157, 143, 0.16), transparent 60%),
+    linear-gradient(160deg, #070d18 0%, #0b1220 50%, #0e1a2e 100%);
+}
+
+.error-card {
+  width: min(480px, 100%);
+  padding: 38px 36px 34px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+
+.error-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 26px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.error-brand:hover {
+  text-decoration: none;
+}
+
+.error-brand .brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 10px;
+}
+
+.error-code {
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.16em;
+  color: var(--brand-strong);
+  text-transform: uppercase;
+}
+
+.error-card h1 {
+  margin: 8px 0 10px;
+  font-size: 27px;
+  letter-spacing: -0.025em;
+}
+
+.error-card p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.error-card .btn {
+  margin-top: 24px;
+}
+
+.error-detail {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  word-break: break-word;
+}

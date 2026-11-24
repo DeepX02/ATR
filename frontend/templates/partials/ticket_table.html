@@ -1,0 +1,55 @@
+{% from "partials/badges.html" import status_badge, priority_badge %}
+
+{% if tickets %}
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th scope="col">Ticket</th>
+        <th scope="col">Subject</th>
+        <th scope="col">Category</th>
+        <th scope="col">Priority</th>
+        <th scope="col">Status</th>
+        <th scope="col">Updated</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ticket in tickets %}
+      <tr>
+        <td class="nowrap">
+          <a class="ticket-number" href="{{ url_for('pages.ticket_detail', number=ticket.ticket_number) }}">
+            {{ ticket.ticket_number }}
+          </a>
+        </td>
+        <td>
+          <a class="ticket-subject" href="{{ url_for('pages.ticket_detail', number=ticket.ticket_number) }}">
+            {{ ticket.short_description }}
+          </a>
+          <span class="ticket-submeta">
+            {{ ticket.team.name if ticket.team else "Unrouted" }}
+            {% if ticket.assigned_technician %}
+              · {{ ticket.assigned_technician.name }}
+            {% endif %}
+          </span>
+        </td>
+        <td>{{ ticket.category.name }}</td>
+        <td>{{ priority_badge(ticket.priority) }}</td>
+        <td>{{ status_badge(ticket.status) }}</td>
+        <td class="nowrap muted small">{{ ticket.updated_at | utc("%d %b, %H:%M") }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+      <path d="M4 7a2 2 0 0 1 2-2h9l5 5v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"></path>
+      <path d="M9 12h6M9 16h4"></path>
+    </svg>
+  </div>
+  <h3>{{ empty_title or "No tickets to show" }}</h3>
+  <p>{{ empty_message or "Tickets will appear here once they are raised." }}</p>
+</div>
+{% endif %}
