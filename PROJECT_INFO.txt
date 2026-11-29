@@ -401,6 +401,17 @@ Never use these credentials outside local development.
 - Verified project-local MySQL 8 on port 3307, seeded development database
   (13 tables, 12 users, 15 tickets) and Flask app import/runtime.
 
+2026-11-29 — Repository consolidation and push
+- The project root (automated-ticket-routing) is the single Git repository; the
+  accidental nested ATR/ clone was removed and ATR/ is ignored.
+- Remote origin = https://github.com/DeepX02/ATR.git. The repository previously
+  contained an incomplete 10-file upload; its two commits were preserved via a
+  merge (-s ours) and main now holds the complete project (86 files).
+- Pushed to origin/main: merge commit 54bfec1 carries the full project on top of
+  the preserved upload history; this documentation update follows it.
+- Added the GitHub URL and clone step to README.md; corrected Tanusha's roll
+  number in the README team table to 23BTIT132.
+
 ================================================================================
 *Project completed: 2026-11-25*
 *Last verified: 2026-11-29*

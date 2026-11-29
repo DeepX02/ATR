@@ -264,7 +264,10 @@ Ran a full verification pass over the repository:
   database `ticket_routing` seeded (13 tables, 12 users, 15 tickets); Flask app starts.
 - Updated `README.md`, `PROJECT_INFO.txt` (including a previously missing CHANGE LOG
   section) to the green results.
-- All changes committed locally (the workspace has no configured Git remote).
+- Consolidated Git: removed the accidental nested `ATR/` clone, set origin to
+  https://github.com/DeepX02/ATR.git, preserved the old upload commits with a merge,
+  and pushed `main` with the complete 86-file project.
+- Fixed Tanusha's roll number in the README team table (23BTIT132).
 
 ---
 

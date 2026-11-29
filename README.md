@@ -226,7 +226,8 @@ Never use these credentials outside local development.
 ================================================================================
 
 ```bash
-cd automated-ticket-routing
+git clone https://github.com/DeepX02/ATR.git
+cd ATR
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
