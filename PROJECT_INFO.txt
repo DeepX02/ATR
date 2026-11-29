@@ -2,13 +2,13 @@
 AUTOMATED TICKET ASSIGNMENT AND ROUTING SYSTEM — PROJECT INFORMATION
 ================================================================================
 
-Last updated : 2026-11-25
+Last updated : 2026-11-29
 Location     : D:\Programs\IPATR\automated-ticket-routing
 Phase        : 11 of 11 complete (full system implementation)
 Status       : Full 11-phase system implementation complete.
                All role-based dashboards (employee, technician, manager) functional.
-               59/61 tests pass (96.7%): assignment 4/4, auth 21/21, foundation 5/5,
-               ticket 30/31 (1 pre-existing fixture interaction issue).
+               61/61 tests pass (100%): assignment 4/4, auth 21/21, foundation 5/5,
+               tickets 31/31.
 
 ================================================================================
 1. WHAT THIS PROJECT IS
@@ -104,7 +104,7 @@ Phase 5 — Classification & Routing Engines (COMPLETE)
 - Added add_comment(), get_ticket_for_user(), can_view_ticket(), visible_comments()
 - Added ticket_to_dict(), comment_to_dict(), status_event_to_dict() serialisers
 - Updated EMPLOYEE_CATEGORY_CHOICES = (CATEGORY_NETWORK, CATEGORY_HARDWARE, CATEGORY_APPLICATION)
-- 28/31 ticket tests pass in isolation (3 pre-existing fixture interaction issues)
+- Ticket tests: 31/31 pass (2026-11-29)
 
 Phase 6 — Assignment Engine (COMPLETE)
 - assign_ticket(ticket, assigning_user) — returns (technician, reason) or (None, reason)
@@ -143,11 +143,11 @@ Phase 9 — Manager Dashboard, Analytics, Workload, SLA, Reports, Manual Assign 
 - All endpoints restricted to manager role
 
 Phase 10 — Full Test Suite + E2E Role Workflows + Fixes (COMPLETE)
-- Full test suite run: 59/61 tests pass (2 pre-existing fixture interaction issues when running all modules from project root; each test module passes in isolation)
+- Full test suite run: 61/61 tests pass (100%)
 - All 4 assignment engine tests pass
 - All 21 auth tests pass
 - All 5 foundation tests pass
-- All 30/31 ticket tests pass (1 pre-existing fixture issue)
+- All 31 ticket tests pass
 - Fixed EMPLOYEE_CATEGORY_CHOICES import in ticket_service.py
 - Fixed active_techs_q query in assignment_service.py (removed broken outerjoin/filter)
 - Added availability="available" to technician fixtures
@@ -168,10 +168,10 @@ Phase 11 — Final Docs, Diagrams, Screenshots, Demo Review (COMPLETE)
 ================================================================================
 
 Total: 61 tests across 4 test modules
-Pass Rate: 59/61 (96.7%)
+Pass Rate: 61/61 (100%)
 
 Assignment tests: 4/4 (100%)
-- backend/tests/test_assignment.py — all 5 assignment engine tests pass
+- backend/tests/test_assignment.py — all 4 assignment engine tests pass
 
 Auth tests: 21/21 (100%)
 - backend/tests/test_auth.py — login, logout, session, CSRF, role checks
@@ -179,10 +179,9 @@ Auth tests: 21/21 (100%)
 Foundation tests: 5/5 (100%)
 - backend/tests/test_foundation.py — basic import and setup tests
 
-Ticket tests: 30/31 (96.7%)
-- backend/tests/test_tickets.py — 30 of 31 pass
-- 1 pre-existing fixture interaction issue (conftest-level fixture sharing when running all modules from project root)
-- Each test module passes in isolation
+Ticket tests: 31/31 (100%)
+- backend/tests/test_tickets.py — all 31 pass
+- Fully green both as a whole suite and per module
 
 ================================================================================
 5. KEY FEATURES IMPLEMENTED
@@ -366,11 +365,9 @@ Never use these credentials outside local development.
 11. KNOWN ISSUES
 ================================================================================
 
-- Running all test modules together from project root (pytest.exe) triggers conftest fixture interaction that causes SQLAlchemy errors; each test module passes in isolation
-- The requester_stats "triage" count query has a known SQLAlchemy issue with in_() that needs a minor fix (the unclassified_id scalar subquery)
-- 2 pre-existing fixture interaction issues when running all test modules from project root
-- requester_stats "triage" count SQLAlchemy issue (known, tracked separately)
-- Notification sending infrastructure in place; actual email/SMS sending not implemented
+- Test suite is fully green (61/61), both as a whole and per module.
+- Notification delivery is in-app only; email/SMS sending is not implemented.
+- Job scheduling for the SLA worker is manual (flask --app run.py check-sla); no background scheduler is bundled.
 
 ================================================================================
 12. NEXT STEPS (not implemented, no defects)
@@ -382,7 +379,31 @@ Never use these credentials outside local development.
 - Project ready for demo review
 
 ================================================================================
+13. CHANGE LOG
+================================================================================
+
+2026-11-25 — Initial completion
+- Phases 1-11 implemented: database foundation, auth/roles, employee module,
+  classification & routing, assignment engine, technician workflow, notifications
+  and SLA worker, manager dashboard, full test suite, final documentation.
+- Git repository initialised; commit 62beecd covers all source, docs and tests.
+
+2026-11-29 — Post-completion verification and fixes
+- Fixed create_ticket() in backend/app/services/ticket_service.py: additional_info
+  was validated but never passed to the Ticket constructor, so it was silently
+  dropped. It is now persisted and returned by the API.
+- Fixed stale assertion in backend/tests/test_auth.py: expected "Incident workspace"
+  but the template (and the manager/technician convention) uses "Employee workspace".
+- Full suite re-run: 61/61 passed (previously 59/61). Per-module runs also green.
+- README.md, PROJECT_INFO.txt and PROJECT_PROGRESS.md updated to the green results;
+  stale "pre-existing fixture issue" notes removed.
+- Added this CHANGE LOG section, which was previously missing.
+- Verified project-local MySQL 8 on port 3307, seeded development database
+  (13 tables, 12 users, 15 tickets) and Flask app import/runtime.
+
+================================================================================
 *Project completed: 2026-11-25*
+*Last verified: 2026-11-29*
 
 B.Tech Internship Project
 Team: Ankit Kumar (23BTCE197), Deependra B (23BTCE211), Meghana S Kumar (23BTIT131), Tanusha (23BTIT132), Varsha (23BTIT133)

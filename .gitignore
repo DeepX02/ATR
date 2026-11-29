@@ -16,6 +16,9 @@ htmlcov/
 # --- Local MySQL development instance ---
 .devmysql/
 
+# --- Nested clone of the GitHub repo (not part of the project tree) ---
+ATR/
+
 # --- Flask ---
 instance/
 migrations/versions/*.pyc

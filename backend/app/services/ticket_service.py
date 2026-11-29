@@ -219,6 +219,7 @@ def create_ticket(
         requester=requester,
         short_description=short_description,
         detailed_description=detailed_description,
+        additional_info=additional_info,
         priority=priority,
         category=category,
         category_source=category_source,

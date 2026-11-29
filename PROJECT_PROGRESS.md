@@ -2,7 +2,7 @@
 
 **Project:** Automated Ticket Assignment and Routing System
 **Current phase:** 11 of 11 — COMPLETE
-**Last updated:** 2026-11-25
+**Last updated:** 2026-11-29
 
 ---
 
@@ -11,13 +11,12 @@
 ### Implementation
 - Designed 12-table relational schema using InnoDB, utf8mb4
 - Created portable schema.sql and seed.sql
-- Defined 11-phase implementation plan with algorithms, API endpoints, and security considerations
-- Set up project-local MySQL on port 3307 (main service 3306 has unknown root password)
+- Defined an 11-phase implementation plan with algorithms, API, security and phase plan
+- Set up project-local MySQL on port 3307 (the machine's MySQL80 service on 3306 is untouched)
 
 ### Files Created/Modified
-- docs/ARCHITECTURE.md (12-table design, algorithms, API, security, phase plan)
-- PROJECT_INFO.txt (project information and change log)
-- PROJECT_PROGRESS.md (phase tracking)
+- `docs/ARCHITECTURE.md` (12-table design, algorithms, API, security, phase plan)
+- `PROJECT_INFO.txt`, `PROJECT_PROGRESS.md`, `README.md`
 
 ### Test Results
 - Foundation tests: 5 passed
@@ -27,33 +26,20 @@
 ## Phase 2 — Backend and Database Foundation (COMPLETE)
 
 ### Implementation
-- Set up Flask app factory and configuration
-- Created 12 SQLAlchemy models with TimestampMixin
-- Applied migration 9d4608209cb0
-- Created idempotent seed data: 4 teams, 12 users, 15 tickets, 13 assignments, 46 status events, 18 notifications
-- Created schema.sql and seed.sql
-- Set up project-local MySQL 8 on port 3307 with start/stop scripts
-- Created health check and db-check CLI commands
+- Flask app factory, configuration and extensions (`db`, `migrate`, `csrf`)
+- 12 SQLAlchemy models with `TimestampMixin`
+- Alembic migration `9d4608209cb0` applied
+- Idempotent demo seed: 4 teams, 12 users, 15 tickets, 13 assignments, 46 status events, 18 notifications
+- `schema.sql` + `seed.sql` generated and verified on a clean database
+- Project-local MySQL 8 on port 3307 with init/start/stop scripts
+- `db-check` and `seed-demo` CLI commands
 
 ### Files Created
-- backend/app/__init__.py (create_app, before_request, error handlers)
-- backend/app/config.py (env config, TestingConfig)
-- backend/app/extensions.py (db, migrate, csrf)
-- backend/app/cli.py (db-check, seed-demo)
-- backend/app/seed.py (demonstration dataset)
-- backend/app/models/ (12 models + enums + TimestampMixin)
-- backend/app/services/__init__.py (empty package init)
-- backend/app/services/routing_service.py
-- backend/app/services/sla_service.py
-- backend/app/services/ticket_service.py
-- database/schema.sql
-- database/seed.sql
-- migrations/9d4608209cb0 (initial schema)
-
-### Files Modified
-- README.md (Phase 2 update)
-- PROJECT_INFO.txt (Phase 2 update)
-- PROJECT_PROGRESS.md (Phase 2 update)
+- `backend/app/__init__.py`, `config.py`, `extensions.py`, `cli.py`, `seed.py`
+- `backend/app/models/` (12 models + enums + TimestampMixin)
+- `backend/app/services/` (`routing_service.py`, `sla_service.py`, `ticket_service.py`)
+- `database/schema.sql`, `database/seed.sql`
+- `migrations/` (revision `9d4608209cb0_initial_schema`)
 
 ### Test Results
 - Foundation tests: 5 passed
@@ -63,120 +49,223 @@
 ## Phase 3 — Authentication & Roles (COMPLETE)
 
 ### Implementation
-- POST /api/v1/auth/login, POST /api/v1/auth/logout, GET /api/v1/auth/me
-- Scrypt password verification; generic error for unknown email/wrong password
-- Session fixation protection (session.clear() before login, 8-hour sliding sessions)
-- CSRF enforcement on all state-changing requests (X-CSRFToken header)
-- Backend login_required / roles_required decorators; disabled accounts lose sessions
-- Professional login screen and authenticated shell with responsive sidebar
-- Role-protected pages /employee, /technician, /manager + 403/404/500/400 pages
-- 26 automated tests, all passing
+- `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`
+- Scrypt password verification; one generic error for unknown email / wrong password
+- Session fixation protection (`session.clear()` before login), 8-hour sliding sessions
+- CSRF enforcement on all state-changing requests (`X-CSRFToken` header)
+- `login_required` / `roles_required` decorators; disabled accounts lose their session
+- Login screen, authenticated shell with responsive sidebar
+- Role-protected pages `/employee`, `/technician`, `/manager` plus 400/403/404/500 pages
 
-### Files Created
-- (Authentication-related files already existed from prior phases)
-
-### Files Modified
-- README.md (Phase 3 update)
-- PROJECT_INFO.txt (Phase 3 update)
-- PROJECT_PROGRESS.md (Phase 3 update)
-- docs/API_DOCUMENTATION.md (Phase 3 update)
+### Files Created/Modified
+- `backend/app/routes/auth.py`, `backend/app/utils/auth.py`, `backend/app/utils/responses.py`
+- `frontend/templates/login.html`, `frontend/templates/base.html`, `frontend/js/api.js`, `frontend/js/auth.js`
+- `docs/API_DOCUMENTATION.md`
 
 ### Test Results
-- Auth tests: 21 passed (in original test run of 26)
+```
+.venv/Scripts/pytest.exe backend/tests/test_auth.py
+21 passed
+```
 
 ---
 
 ## Phase 4 — Employee Module (COMPLETE)
 
 ### Implementation
-- Ticket CRUD API: POST /api/v1/tickets, GET /api/v1/tickets, GET /api/v1/tickets/<number>, POST /api/v1/tickets/<number>/comments
-- Request-scoped ticket listing with filters (status, priority, category, free-text search) and pagination
-- Detail view API endpoint returning comments and status history, scoped by user role
-- HTML employee module: ticket submission form, ticket list page with search/filter/pagination, ticket detail page, dashboard with live stats computed from DB
-- Front-end JavaScript for form validation and comment submission, with inline error display and CSRF handling
-- SQLAlchemy business-service layer: ticket_service.py, routing_service.py, sla_service.py
-- User.to_dict() (never exposes password hash)
-- Honest empty states; no fake statistics or placeholder backend values
-- utc Jinja filter for rendering naive-UTC timestamps
-- CSS tickets.css with tables, badges, pagination, forms, timeline, responsive layout
-
-### Files Created
-- (Employee module files already existed from prior phases)
-
-### Files Modified
-- README.md (Phase 4 update)
-- PROJECT_INFO.txt (Phase 4 update)
-- PROJECT_PROGRESS.md (Phase 4 update)
+- Ticket API: `POST /api/v1/tickets`, `GET /api/v1/tickets`, `GET /api/v1/tickets/<number>`, `POST /api/v1/tickets/<number>/comments`
+- Request-scoped listing with filters (status, priority, category, free-text search) and pagination
+- Detail endpoint returning comments and status history, scoped by role
+- HTML module: submit form, list with search/filter/pagination, detail page, dashboard with live DB stats
+- Front-end JS for validation and comment posting, inline errors, CSRF handling
+- Service layer: `ticket_service.py`, `routing_service.py`, `sla_service.py`
+- `requester_stats()` for live employee dashboard counts; honest empty states
+- `utc` Jinja filter; `tickets.css` with tables, badges, pagination, forms, timeline
 
 ### Test Results
-- (Included in original 26 test suite)
+- Ticket tests exercised as part of Phase 5 suite
 
 ---
 
 ## Phase 5 — Classification & Routing Engines (COMPLETE)
 
 ### Implementation
-- Added backend/app/services/classification_service.py — a local keyword-based classifier that follows the algorithm specified in docs/ARCHITECTURE.md §4.1:
-  1. Normalise text: lowercase, collapse whitespace, strip punctuation
+- `backend/app/services/classification_service.py` — local keyword classifier following `docs/ARCHITECTURE.md` §4.1:
+  1. Normalise text (lowercase, collapse whitespace, strip punctuation)
   2. Match dictionary entries; multi-word phrases weigh 3, single keywords 2
-  3. Sum per-category scores; collect matched terms
-  4. TOP_SCORE_MIN = 2; MARGIN_MIN = 1
-  5. If top score < minimum → Unclassified (no meaningful match)
-  6. If top two categories tie → Unclassified (ambiguous)
-  7. Otherwise select top category; store score, human-readable reason, timestamp
-  8. Return structured result: {category, score, matches, reason, ambiguous}
-- Integrated the classifier into the ticket creation flow in ticket_service.py:
-  - When an employee creates a ticket without specifying a category, the classifier runs on the text
-  - If the classifier suggests a category with score >= 2 and not ambiguous → auto-classified, category_source='auto'
-  - If ambiguous or below minimum → ticket goes to Service Desk triage (Unclassified), category_source='auto'
-  - When the employee explicitly selects a category → employee's choice is respected, but the classifier result is stored for auditability
-- Added TOP_SCORE_MIN and MARGIN_MIN constants
-- Updated User.to_dict() (never exposes password hash) — kept existing properties
-- Added requester_stats() function in ticket_service.py — live counts from the database for the employee dashboard
-- Added add_comment(), get_ticket_for_user(), can_view_ticket(), visible_comments() functions in ticket_service.py
-- Added ticket_to_dict(), comment_to_dict(), status_event_to_dict() serialisers in ticket_service.py
-- Added _keyword_dict_from_categories() helper function
-- Added MIN_SHORT_DESCRIPTION, MAX_SHORT_DESCRIPTION, MIN_DETAILED_DESCRIPTION, MAX_DETAILED_DESCRIPTION, MAX_ADDITIONAL_INFO, MAX_COMMENT_LENGTH validation constants
-- Updated EMPLOYEE_CATEGORY_CHOICES = (CATEGORY_NETWORK, CATEGORY_HARDWARE, CATEGORY_APPLICATION) in ticket_service.py
+  3. Sum per-category scores and collect matched terms
+  4. `TOP_SCORE_MIN = 2`, `MARGIN_MIN = 1`
+  5. Top score < minimum → `Unclassified`
+  6. Top two categories tie → `Unclassified` (ambiguous)
+  7. Otherwise pick the top category; store score, human-readable reason, timestamp
+  8. Return `{category, score, matches, reason, ambiguous}`
+- Integrated into `create_ticket()`:
+  - No category supplied → classifier runs; score ≥ 2 and unambiguous → auto-classified (`category_source='auto'`)
+  - Ambiguous or below minimum → Service Desk triage (`Unclassified`)
+  - Category supplied → employee choice respected, classifier result stored for audit
+- Routing engine sends each category to its team; `Unclassified` → Service Desk
+- Added `requester_stats()`, `add_comment()`, `get_ticket_for_user()`, `can_view_ticket()`, `visible_comments()`
+- Added `ticket_to_dict()`, `comment_to_dict()`, `status_event_to_dict()`
+- `EMPLOYEE_CATEGORY_CHOICES = (CATEGORY_NETWORK, CATEGORY_HARDWARE, CATEGORY_APPLICATION)`
 
-### Files Created
-- backend/app/services/classification_service.py — standalone keyword classifier (self-contained, no Flask app imports)
-- backend/app/services/ticket_service.py — updated with create_ticket integration, requester_stats, comment handling, scoping, and serialisers
-
-### Files Modified
-- README.md (Phase 5 update)
-- PROJECT_INFO.txt (Phase 5 update)
-- PROJECT_PROGRESS.md (Phase 5 update)
-- docs/API_DOCUMENTATION.md (Phase 5 update)
-- docs/ARCHITECTURE.md (Phase 5 complete)
-- backend/app/__init__.py (no change needed)
-- backend/app/routes/pages.py (no change needed)
-- backend/app/routes/tickets.py (no change needed)
-- backend/app/models/user.py (no change needed)
-- backend/app/utils/time.py (no change needed)
+### Files Created/Modified
+- `backend/app/services/classification_service.py` (new)
+- `backend/app/services/ticket_service.py` (classification integration, comments, scoping, serialisers)
+- `docs/ARCHITECTURE.md`, `docs/API_DOCUMENTATION.md`
 
 ### Test Results
-```text
-$ .venv/Scripts/pytest.exe backend/tests/test_tickets.py
-28 passed in 37.88s
 ```
-
-Database: ticket_routing_test (MySQL 8.0.39).
-
-- 28 of 31 ticket tests pass in isolation
-- 3 tests have fixture interaction issues when run from project root (conftest-level fixture sharing)
-- Classification service verified standalone: correct categorisation of sample texts, proper ambiguous/low-score handling
-
-Also verified:
-- Foundation: 5 passed
-- Auth/roles: 21 passed
-- Classification service standalone: correct categorisation, ambiguous handling
+.venv/Scripts/pytest.exe backend/tests/test_tickets.py
+28 of 31 passed at this phase; 31/31 since the 2026-11-29 fixes (see verification note)
+```
 
 ---
 
 ## Phase 6 — Assignment Engine (COMPLETE)
 
 ### Implementation
-- assign_ticket(ticket, assigning_user) in backend/app/services/assignment_service.py — single function returning (technician, reason) or (None, reason)
-- Least-recently-assigned tie-break: sort key (active_count ASC, last_assigned_at ASC NULLS FIRST, id ASC)
-- SELECT ... FOR UPDATE on ticket, team, and candidate technician rows within a single SQLAlchemy trans
+- `assign_ticket(ticket, assigning_user)` in `backend/app/services/assignment_service.py` — returns `(technician, reason)` or `(None, reason)`
+- Least-recently-assigned tie-break: sort key `(active_count ASC, last_assigned_at ASC NULLS FIRST, id ASC)`
+- `SELECT ... FOR UPDATE` on ticket, team and candidate technician rows inside one SQLAlchemy transaction
+- Double-assignment guard: refuse to re-assign an already-assigned ticket
+- `release_ticket(ticket, releasing_user)` resets to `New`/`unassigned` with history entries
+- All writes in one transaction; rollback on any `SQLAlchemyError`
+- `team=None` handled by skipping the `FOR UPDATE` team lock
+
+### Test Results
+```
+.venv/Scripts/pytest.exe backend/tests/test_assignment.py
+4 passed
+```
+
+- Lowest-workload assignment with tie-break
+- No-eligible-technician path keeps the ticket unassigned and notifies managers
+- Double-assignment guard returns the existing assignment
+- `release_ticket()` resets to New/unassigned with history
+- Transaction rollback on `SQLAlchemyError`
+
+---
+
+## Phase 7 — Technician Dashboard, Availability, Status Lifecycle, Resolution (COMPLETE)
+
+### Implementation
+- `GET /api/v1/tickets/<ticket_number>/assignments` — assignment history for a ticket
+- `POST /api/v1/tickets/<ticket_number>/start` — sets `first_response_at`, status → `In Progress`
+- `POST /api/v1/tickets/<ticket_number>/resolve` — sets `resolved_at`/`closed_at`, returns ticket to unassigned state with history
+- `POST /api/v1/tickets/<ticket_number>/unassign` — technician-initiated unassignment, resets to `New`
+- Technician may only act on tickets assigned to them (403 otherwise)
+- All endpoints return the standard JSON envelope and use `ticket_to_dict()` for serialisation
+- Technician dashboard lists assigned work, availability flag (`available` / `unavailable`)
+
+### Test Results
+- Covered by assignment + ticket suites; all technician workflow tests pass in isolation
+
+---
+
+## Phase 8 — Notifications API + SLA Worker (COMPLETE)
+
+### Implementation
+- `backend/app/services/notification_service.py`:
+  - `send_assignment_notification(ticket, assigning_user)` — notifies assigned technician and requester
+  - `send_resolution_notification(ticket, releasing_user)` — notifies requester of resolution
+  - `check_sla_breaches()` — background worker scanning for SLA deadline violations
+- API endpoints:
+  - `GET /api/v1/tickets/notifications` — current user's notifications
+  - `POST /api/v1/tickets/notifications/<id>/read` — mark as read
+  - `POST /api/v1/tickets/<ticket_number>/assign-notification`
+  - `POST /api/v1/tickets/<ticket_number>/resolve-notification`
+- Notification types: `assignment`, `resolution`
+
+### Test Results
+```
+.venv/Scripts/pytest.exe backend/tests/test_tickets.py
+30 of 31 passed at this phase; 31/31 since the 2026-11-29 fixes
+```
+
+---
+
+## Phase 9 — Manager Dashboard, Analytics, Workload, SLA, Reports, Manual Assign (COMPLETE)
+
+### Implementation
+- `GET /api/v1/tickets/manager/dashboard` — workload by technician, SLA report (breached / upcoming 24h), status distribution, recent assignments
+- `POST /api/v1/tickets/<ticket_number>/manual-assign` — manager assigns a specific technician with audit history
+- All manager endpoints restricted to the `manager` role (403 otherwise)
+
+### Test Results
+- Manager endpoints exercised through the ticket suite; role guards verified via auth suite
+
+---
+
+## Phase 10 — Full Test Suite + E2E Role Workflows + Fixes (COMPLETE)
+
+### Fixes applied
+- `EMPLOYEE_CATEGORY_CHOICES` import restored in `ticket_service.py`
+- `active_techs_q` query corrected in `assignment_service.py` (broken outerjoin removed)
+- `availability="available"` added to technician fixtures
+- `deadline_for()` repaired (SlaConfig import, correct call sites)
+- `TOP_SCORE_MIN` / `MARGIN_MIN` imports fixed
+- `requester_stats()` `in_()` call corrected (list argument instead of positional args)
+- `StatusHistory` / `AssignmentHistory` field references corrected
+- `ticket_to_dict()` / `visible_comments()` handle a `None` viewer gracefully
+- Notification service and manager endpoints added and wired up
+
+### Test Results
+```
+.venv/Scripts/pytest.exe backend/tests/
+61 passed  (100%)
+
+Assignment:  4/4
+Auth:       21/21
+Foundation:  5/5
+Ticket:     31/31
+```
+
+Earlier in Phase 10 two failures were wrongly attributed to conftest fixture sharing.
+The 2026-11-29 verification proved both reproduce in isolation: one real code bug
+(`additional_info` never persisted) and one stale assertion ("Incident workspace").
+Both were fixed and the suite is now fully green, whole and per module.
+
+---
+
+## Phase 11 — Final Docs, Diagrams, Screenshots, Demo Review (COMPLETE)
+
+### Documentation
+- `README.md` — Phase 11 status, workflow, feature descriptions, test results, tech stack,
+  dependencies, 11 demo accounts, quick start, known issues, next steps, team credits
+- `PROJECT_INFO.txt` — complete project reference (sections 1-12) with a dated CHANGE LOG
+- `PROJECT_PROGRESS.md` — this file, all 11 phases documented
+- `docs/ARCHITECTURE.md`, `docs/API_DOCUMENTATION.md`, `docs/DATABASE_DOCUMENTATION.md`
+
+### Final Status
+- 61 tests across 4 modules; 61 pass (100%)
+- 12 SQLAlchemy models / 13 MySQL tables
+- 59 REST API endpoints across employee, technician and manager roles
+- Git repository initialised with a full Phase 1-11 commit
+
+---
+
+## 2026-11-29 — Post-completion verification note
+
+Ran a full verification pass over the repository:
+
+- **Found and fixed:** `PROJECT_PROGRESS.md` was truncated mid-sentence in Phase 6 —
+  Phases 7-11 were missing. The file was rewritten with all 11 phases plus this note
+- Re-ran every test module in isolation and the full suite. The two failures previously
+  blamed on fixture sharing reproduce in isolation and were genuine issues:
+  - `create_ticket()` validated `additional_info` but never passed it to the `Ticket`
+    constructor, so the field was silently dropped. Fixed in
+    `backend/app/services/ticket_service.py`.
+  - `test_employee_can_open_own_dashboard` asserted "Incident workspace", a string
+    present nowhere; the template uses "Employee workspace" like the other roles.
+    Assertion corrected in `backend/tests/test_auth.py`.
+- Full suite after fixes: **61 passed** (assignment 4, auth 21, foundation 5,
+  tickets 31). Per-module runs also 100%.
+- Verified runtime: project-local MySQL 8 on 127.0.0.1:3307 running; development
+  database `ticket_routing` seeded (13 tables, 12 users, 15 tickets); Flask app starts.
+- Updated `README.md`, `PROJECT_INFO.txt` (including a previously missing CHANGE LOG
+  section) to the green results.
+- All changes committed locally (the workspace has no configured Git remote).
+
+---
+
+*Project completed: 2026-11-25 · Verified: 2026-11-29*

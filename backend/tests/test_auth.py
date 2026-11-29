@@ -157,7 +157,7 @@ def test_employee_can_open_own_dashboard(client, accounts):
     html = response.get_data(as_text=True)
     assert "Evan" in html
     assert "Employee Dashboard" in html
-    assert "Incident workspace" in html
+    assert "Employee workspace" in html
 
 
 def test_employee_cannot_open_manager_dashboard(client, accounts):
