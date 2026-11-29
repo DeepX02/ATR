@@ -11,8 +11,10 @@ for employees, technicians, and managers.
 | Ankit Kumar     | 23BTCE197   |
 | Deependra B     | 23BTCE211   |
 | Meghana S Kumar | 23BTIT131   |
-| Tanusha         | 23BTIT160   |
+| Tanusha         | 23BTIT132   |
 | Varsha          | 23BTIT133   |
+
+**Repository:** https://github.com/DeepX02/ATR
 
 ## 📊 Project Status: **Phase 11 Complete** — Full System Implementation
 
