@@ -233,6 +233,8 @@ python -m venv .venv
 pip install -r requirements.txt
 
 :: This workstation: project-local MySQL on 127.0.0.1:3307
+:: One‑click onboarding (runs all remaining steps):
+scripts\start_project.bat
 scripts\init_dev_mysql.bat    :: first time only
 scripts\start_dev_mysql.bat
 
