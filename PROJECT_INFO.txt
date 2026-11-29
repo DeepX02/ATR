@@ -409,15 +409,20 @@ Never use these credentials outside local development.
   merge (-s ours) and main now holds the complete project (86 files).
 - Pushed to origin/main: merge commit 54bfec1 carries the full project on top of
   the preserved upload history; this documentation update follows it.
-- Added the GitHub URL and clone step to README.md; corrected Tanusha's roll
-  number in the README team table to 23BTIT132.
+- Added the GitHub URL and clone step to README.md.
+
+2026-11-29 — Team details finalized
+- Tanusha K — 23BTIT160 (the README table had 160, other places 132; 160 is final).
+- Varsha Y — 23BTCE178 (previously 23BTIT133).
+- Updated README team table and footer, plus this document and PROJECT_PROGRESS.md.
+- Rechecked Git: working tree clean, local main identical to origin/main.
 
 ================================================================================
 *Project completed: 2026-11-25*
 *Last verified: 2026-11-29*
 
 B.Tech Internship Project
-Team: Ankit Kumar (23BTCE197), Deependra B (23BTCE211), Meghana S Kumar (23BTIT131), Tanusha (23BTIT132), Varsha (23BTIT133)
+Team: Ankit Kumar (23BTCE197), Deependra B (23BTCE211), Meghana S Kumar (23BTIT131), Tanusha K (23BTIT160), Varsha Y (23BTCE178)
 ================================================================================
 END OF FILE
 ================================================================================

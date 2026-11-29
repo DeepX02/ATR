@@ -11,8 +11,8 @@ for employees, technicians, and managers.
 | Ankit Kumar     | 23BTCE197   |
 | Deependra B     | 23BTCE211   |
 | Meghana S Kumar | 23BTIT131   |
-| Tanusha         | 23BTIT132   |
-| Varsha          | 23BTIT133   |
+| Tanusha K       | 23BTIT160   |
+| Varsha Y        | 23BTCE178   |
 
 **Repository:** https://github.com/DeepX02/ATR
 
@@ -273,5 +273,5 @@ own workspace. Health check: http://127.0.0.1:5000/healthz.
 _Project completed: 2026-11-25_
 
 B.Tech Internship Project
-Team: Ankit Kumar (23BTCE197), Deependra B (23BTCE211), Meghana S Kumar (23BTIT131), Tanusha (23BTIT132), Varsha (23BTIT133)
+Team: Ankit Kumar (23BTCE197), Deependra B (23BTCE211), Meghana S Kumar (23BTIT131), Tanusha K (23BTIT160), Varsha Y (23BTCE178)
 ================================================================================

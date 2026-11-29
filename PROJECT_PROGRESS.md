@@ -267,7 +267,10 @@ Ran a full verification pass over the repository:
 - Consolidated Git: removed the accidental nested `ATR/` clone, set origin to
   https://github.com/DeepX02/ATR.git, preserved the old upload commits with a merge,
   and pushed `main` with the complete 86-file project.
-- Fixed Tanusha's roll number in the README team table (23BTIT132).
+- Finalized team details: Tanusha K (23BTIT160) and Varsha Y (23BTCE178), updated
+  in the README table/footer, PROJECT_INFO.txt and this file.
+- Verified every project file is tracked; working tree clean and local `main`
+  identical to `origin/main`.
 
 ---
 
