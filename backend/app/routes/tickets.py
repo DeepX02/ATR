@@ -2,8 +2,17 @@
 
 from flask import Blueprint, g, request, url_for
 
-from ..models import Notification
-from ..models.enums import ROLE_EMPLOYEE, ROLE_TECHNICIAN
+from ..extensions import db
+from ..models import (
+    AssignmentHistory,
+    Notification,
+    RoutingHistory,
+    StatusHistory,
+    Team,
+    Ticket,
+    User,
+)
+from ..models.enums import ROLE_EMPLOYEE, ROLE_MANAGER, ROLE_TECHNICIAN
 from ..services.ticket_service import (
     TicketError,
     add_comment,
@@ -268,12 +277,14 @@ def ticket_start(ticket_number):
             422,
         )
 
+    previous_status = ticket.status
     ticket.first_response_at = datetime.utcnow()
     ticket.status = "In Progress"
+    ticket.updated_at = datetime.utcnow()
     db.session.add(
         StatusHistory(
             ticket=ticket,
-            previous_status=ticket.status,
+            previous_status=previous_status,
             new_status="In Progress",
             changed_by=g.user.id,
         )
@@ -305,16 +316,21 @@ def ticket_resolve(ticket_number):
             403,
         )
 
+    previous_status = ticket.status
+    previous_technician_id = ticket.assigned_technician_id
+    now = datetime.utcnow()
+
     ticket.status = "Resolved"
-    ticket.resolved_at = datetime.utcnow()
-    ticket.closed_at = datetime.utcnow()
+    ticket.resolved_at = now
+    ticket.closed_at = now
+    ticket.updated_at = now
     ticket.assignment_state = "unassigned"
     ticket.assigned_technician_id = None
 
     db.session.add(
         StatusHistory(
             ticket=ticket,
-            previous_status=ticket.status,
+            previous_status=previous_status,
             new_status="Resolved",
             changed_by=g.user.id,
         )
@@ -322,7 +338,7 @@ def ticket_resolve(ticket_number):
     db.session.add(
         AssignmentHistory(
             ticket=ticket,
-            previous_technician_id=ticket.assigned_technician_id,
+            previous_technician_id=previous_technician_id,
             new_technician_id=None,
             assigned_by_user_id=g.user.id,
             assignment_reason="Ticket resolved by technician.",
@@ -355,17 +371,22 @@ def ticket_unassign(ticket_number):
             403,
         )
 
+    previous_status = ticket.status
+    previous_technician_id = ticket.assigned_technician_id
+    now = datetime.utcnow()
+
     ticket.status = "New"
     ticket.assignment_state = "unassigned"
     ticket.resolved_at = None
     ticket.closed_at = None
     ticket.first_response_at = None
     ticket.assigned_technician_id = None
+    ticket.updated_at = now
 
     db.session.add(
         AssignmentHistory(
             ticket=ticket,
-            previous_technician_id=ticket.assigned_technician_id,
+            previous_technician_id=previous_technician_id,
             new_technician_id=None,
             assigned_by_user_id=g.user.id,
             assignment_reason="Technician unassigned ticket.",
@@ -374,7 +395,7 @@ def ticket_unassign(ticket_number):
     db.session.add(
         StatusHistory(
             ticket=ticket,
-            previous_status=ticket.status,
+            previous_status=previous_status,
             new_status="New",
             changed_by=g.user.id,
         )
@@ -398,11 +419,9 @@ def manager_dashboard():
     # Only managers can access this
     if g.user.role != ROLE_MANAGER:
         return error("forbidden", "Manager access required.", 403)
-    
-    # Workload statistics per technician
-    from backend.app.models import User as MUser
-    from backend.app.models.enums import ROLE_TECHNICIAN, STATUSES
-    
+
+    from datetime import timedelta
+
     # Tickets per technician (active: Assigned, In Progress)
     tech_workload = (
         db.session.query(
@@ -419,9 +438,8 @@ def manager_dashboard():
         .order_by(db.func.count(Ticket.id).desc())
         .all()
     )
-    
+
     # SLA report - breached and upcoming
-    from datetime import datetime, timedelta
     now = datetime.utcnow()
     upcoming_deadline = now + timedelta(hours=24)
     
@@ -494,66 +512,100 @@ def manager_dashboard():
 @tickets_bp.post("/<ticket_number>/manual-assign")
 @login_required
 def manual_assign_ticket(ticket_number):
-    """Manager manually assigns a ticket to a technician."""
+    """Manager manually assigns (or reassigns) a ticket to a technician."""
     if g.user.role != ROLE_MANAGER:
         return error("forbidden", "Manager access required.", 403)
-    
+
     try:
         ticket = get_ticket_for_user(ticket_number, g.user)
+        payload = _payload()
     except TicketError as exc:
         return _error_response(exc)
-    
-    if ticket.assignment_state == "assigned" and ticket.assigned_technician_id is not None:
-        return error(
-            "validation_error",
-            "Ticket is already assigned.",
-            422,
-        )
-    
-    payload = _payload()
+
     technician_id = payload.get("technician_id")
-    
+
     if not technician_id:
         return error("invalid_request", "technician_id is required.", 400)
-    
-    from backend.app.models import User as MUser
-    tech = MUser.query.get(technician_id)
-    if not tech or tech.role != "technician":
+    try:
+        technician_id = int(technician_id)
+    except (TypeError, ValueError):
+        return error("invalid_request", "technician_id must be a number.", 400)
+
+    tech = db.session.get(User, technician_id)
+    if not tech or tech.role != ROLE_TECHNICIAN:
         return error("not_found", "Technician not found.", 404)
-    
-    # Perform the assignment using the assignment service
-    from backend.app.services.assignment_service import assign_ticket
-    
-    # We need to set the team based on the ticket's category
-    # For manual assign, we'll just assign the technician
-    ticket.assigned_technician_id = technician_id
+    if not tech.is_active:
+        return error("validation_error", "This technician account is disabled.", 422)
+
+    # Optional department (team) chosen in the manager's first dropdown.
+    department_id = payload.get("department_id")
+    department = None
+    if department_id not in (None, ""):
+        try:
+            department_id = int(department_id)
+        except (TypeError, ValueError):
+            return error("invalid_request", "department_id must be a number.", 400)
+        department = db.session.get(Team, department_id)
+        if department is None or not department.is_active:
+            return error("not_found", "Department not found.", 404)
+        if tech.team_id != department.id:
+            return error(
+                "validation_error",
+                "The selected technician does not belong to that department.",
+                422,
+            )
+
+    previous_status = ticket.status
+    previous_technician_id = ticket.assigned_technician_id
+    previous_team_id = ticket.team_id
+    now = datetime.utcnow()
+
+    ticket.assigned_technician_id = tech.id
     ticket.assignment_state = "assigned"
-    ticket.status = "Assigned"
-    tech.last_assigned_at = datetime.utcnow()
-    
+    # Reassignment must not reopen work that is already in progress/pending.
+    if ticket.status in ("New", "Assigned"):
+        ticket.status = "Assigned"
+    if department is not None and ticket.team_id != department.id:
+        ticket.team_id = department.id
+        db.session.add(
+            RoutingHistory(
+                ticket=ticket,
+                previous_team_id=previous_team_id,
+                new_team_id=department.id,
+                routed_by_user_id=g.user.id,
+                reason="Manual assignment by manager.",
+            )
+        )
+    ticket.updated_at = now
+    tech.last_assigned_at = now
+
     db.session.add(
         AssignmentHistory(
             ticket=ticket,
-            previous_technician_id=None,
-            new_technician_id=technician_id,
+            previous_technician_id=previous_technician_id,
+            new_technician_id=tech.id,
             assigned_by_user_id=g.user.id,
             assignment_reason="Manual assignment by manager.",
         )
     )
-    db.session.add(
-        StatusHistory(
-            ticket=ticket,
-            previous_status=ticket.status,
-            new_status="Assigned",
-            changed_by=g.user.id,
+    if previous_status != ticket.status:
+        db.session.add(
+            StatusHistory(
+                ticket=ticket,
+                previous_status=previous_status,
+                new_status=ticket.status,
+                changed_by=g.user.id,
+            )
         )
-    )
     db.session.commit()
-    
+
+    message = f"Ticket {ticket.ticket_number} manually assigned to {tech.name}"
+    if department is not None:
+        message += f" ({department.name})"
     return success(
         {
             "ticket": ticket_to_dict(ticket, g.user),
-            "message": f"Ticket {ticket.ticket_number} manually assigned to {tech.name}.",
+            "message": message + ".",
         }
     )
 

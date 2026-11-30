@@ -10,12 +10,16 @@ from flask import (
     url_for,
 )
 
-from ..models import Category, Ticket
+from datetime import datetime, timedelta
+
+from ..extensions import db
+from ..models import AssignmentHistory, Category, Team, Ticket, User
 from ..models.enums import (
     CATEGORIES,
     PRIORITIES,
     PRIORITY_MEDIUM,
     ROLE_EMPLOYEE,
+    ROLE_TECHNICIAN,
     STATUSES,
 )
 from ..services.ticket_service import (
@@ -114,6 +118,24 @@ def ticket_detail(number):
             return render_template("errors/403.html"), 403
         abort(404)
 
+    is_manager = g.user.role == "manager"
+    is_assigned_technician = (
+        g.user.role == "technician"
+        and ticket.assigned_technician_id == g.user.id
+    )
+    technicians = (
+        User.query.filter_by(role=ROLE_TECHNICIAN, is_active=True)
+        .order_by(User.name)
+        .all()
+        if is_manager
+        else []
+    )
+    departments = (
+        Team.query.filter_by(is_active=True).order_by(Team.name).all()
+        if is_manager
+        else []
+    )
+
     return render_template(
         "tickets/detail.html",
         page_title=ticket.ticket_number,
@@ -123,22 +145,93 @@ def ticket_detail(number):
             ticket.status_history, key=lambda event: event.created_at
         ),
         can_write_internal=g.user.role != ROLE_EMPLOYEE,
+        is_manager=is_manager,
+        is_assigned_technician=is_assigned_technician,
+        technicians=technicians,
+        departments=departments,
     )
 
 
 @pages_bp.get("/technician")
 @roles_required("technician")
 def technician_dashboard():
+    from backend.app.models import Ticket
+    from backend.app.models.enums import OPEN_STATUSES
+
+    assigned_tickets = (
+        Ticket.query.filter(Ticket.assigned_technician_id == g.user.id)
+        .order_by(Ticket.created_at.desc(), Ticket.id.desc())
+        .all()
+    )
     return render_template(
         "technician/dashboard.html",
         page_title="Technician Dashboard",
+        assigned_tickets=assigned_tickets,
     )
 
 
 @pages_bp.get("/manager")
 @roles_required("manager")
 def manager_dashboard():
+    """Manager dashboard: live workload, SLA, status mix and the ticket queue."""
+    now = datetime.utcnow()
+
+    tech_workload = (
+        db.session.query(
+            User.id,
+            User.name,
+            db.func.count(Ticket.id).label("active_tickets"),
+        )
+        .join(Ticket, Ticket.assigned_technician_id == User.id)
+        .filter(
+            User.role == ROLE_TECHNICIAN,
+            Ticket.status.in_(["Assigned", "In Progress", "Pending"]),
+        )
+        .group_by(User.id, User.name)
+        .order_by(db.func.count(Ticket.id).desc())
+        .all()
+    )
+
+    sla_breached = (
+        Ticket.query.filter(
+            Ticket.status.in_(["Assigned", "In Progress", "Pending"]),
+            Ticket.sla_deadline.isnot(None),
+            Ticket.sla_deadline < now,
+        ).count()
+    )
+    sla_upcoming = (
+        Ticket.query.filter(
+            Ticket.status.in_(["Assigned", "In Progress", "Pending"]),
+            Ticket.sla_deadline.between(now, now + timedelta(hours=24)),
+        ).count()
+    )
+
+    status_counts = dict(
+        db.session.query(Ticket.status, db.func.count(Ticket.id))
+        .group_by(Ticket.status)
+        .all()
+    )
+
+    recent_tickets = (
+        Ticket.query.order_by(Ticket.updated_at.desc(), Ticket.id.desc())
+        .limit(10)
+        .all()
+    )
+
+    technicians = (
+        User.query.filter_by(role=ROLE_TECHNICIAN, is_active=True)
+        .order_by(User.name)
+        .all()
+    )
+
     return render_template(
         "manager/dashboard.html",
         page_title="Manager Dashboard",
+        tech_workload=tech_workload,
+        sla_breached=sla_breached,
+        sla_upcoming=sla_upcoming,
+        status_counts=status_counts,
+        statuses=STATUSES,
+        recent_tickets=recent_tickets,
+        technicians=technicians,
     )

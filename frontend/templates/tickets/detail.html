@@ -123,6 +123,87 @@
   </div>
 
   <aside class="stack">
+    {% if is_assigned_technician and ticket.is_open %}
+    <article class="card">
+      <header class="card-header">
+        <h2>Workflow actions</h2>
+      </header>
+      <div class="card-body">
+        <div id="ticket-action-error" class="alert alert-danger" role="alert" hidden></div>
+        <div class="form-actions">
+          {% if ticket.status in ("New", "Assigned") %}
+          <button
+            class="btn btn-primary"
+            type="button"
+            data-ticket-action="start"
+            data-ticket-number="{{ ticket.ticket_number }}"
+          >Start work</button>
+          {% endif %}
+          {% if ticket.status in ("In Progress", "Pending") %}
+          <button
+            class="btn btn-primary"
+            type="button"
+            data-ticket-action="resolve"
+            data-ticket-number="{{ ticket.ticket_number }}"
+          >Resolve ticket</button>
+          {% endif %}
+          <button
+            class="btn btn-secondary"
+            type="button"
+            data-ticket-action="unassign"
+            data-ticket-number="{{ ticket.ticket_number }}"
+          >Unassign</button>
+        </div>
+        <p class="muted small">Every action is recorded in the status and assignment history.</p>
+      </div>
+    </article>
+    {% endif %}
+
+    {% if is_manager %}
+    <article class="card">
+      <header class="card-header">
+        <h2>Assign technician</h2>
+      </header>
+      <div class="card-body">
+        <div id="manual-assign-error" class="alert alert-danger" role="alert" hidden></div>
+        <form id="manual-assign-form" data-ticket-number="{{ ticket.ticket_number }}">
+          <div class="field">
+            <label for="department-id">Department</label>
+            <select id="department-id" name="department_id" required>
+              <option value="">Choose a department…</option>
+              {% for department in departments %}
+              <option
+                value="{{ department.id }}"
+                {{ "selected" if (ticket.assigned_technician and ticket.assigned_technician.team_id == department.id) or (not ticket.assigned_technician and ticket.team_id == department.id) }}
+              >{{ department.name }}</option>
+              {% endfor %}
+            </select>
+            <span class="hint">The support department that will own this ticket.</span>
+          </div>
+          <div class="field">
+            <label for="technician-id">Technician</label>
+            <select id="technician-id" name="technician_id" required disabled>
+              <option value="">Choose a department first…</option>
+              {% for tech in technicians %}
+              <option
+                value="{{ tech.id }}"
+                data-team-id="{{ tech.team_id or '' }}"
+                {{ "selected" if ticket.assigned_technician_id == tech.id }}
+              >{{ tech.name }}{% if not tech.is_available %} (unavailable){% endif %}</option>
+              {% endfor %}
+            </select>
+            <span class="hint">Only technicians in the selected department are listed.</span>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit" id="manual-assign-submit">
+              {{ "Reassign" if ticket.assigned_technician else "Assign" }} ticket
+            </button>
+          </div>
+        </form>
+      </div>
+    </article>
+    {% endif %}
+
     <article class="card">
       <header class="card-header">
         <h2>Ticket details</h2>

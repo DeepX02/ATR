@@ -94,6 +94,162 @@
     });
   }
 
+  /* --------------------------------------- technician / manager actions */
+  var ACTION_LABELS = {
+    start: "Start work",
+    resolve: "Resolve ticket",
+    unassign: "Unassign ticket"
+  };
+
+  async function postTicketAction(ticketNumber, action) {
+    return Api.post(
+      "/api/v1/tickets/" + encodeURIComponent(ticketNumber) + "/" + action
+    );
+  }
+
+  function bindTicketActionButtons(selector, errorBoxId) {
+    var errorBox = document.getElementById(errorBoxId);
+    document.querySelectorAll(selector).forEach(function (button) {
+      button.addEventListener("click", async function () {
+        var action = button.getAttribute(
+          selector === "[data-tech-action]" ? "data-tech-action" : "data-ticket-action"
+        );
+        var ticketNumber = button.getAttribute("data-ticket-number");
+        if (!action || !ticketNumber) {
+          return;
+        }
+        if (action === "resolve" || action === "unassign") {
+          var verb = action === "resolve" ? "resolve" : "unassign";
+          if (!window.confirm("Are you sure you want to " + verb + " " + ticketNumber + "?")) {
+            return;
+          }
+        }
+        hideFormError(errorBox);
+        button.disabled = true;
+        var originalLabel = button.textContent;
+        button.textContent = "Working…";
+        try {
+          await postTicketAction(ticketNumber, action);
+          window.location.reload();
+        } catch (error) {
+          showFormError(
+            errorBox,
+            error.message || "The action could not be completed."
+          );
+          button.disabled = false;
+          button.textContent = originalLabel;
+        }
+      });
+    });
+  }
+
+  bindTicketActionButtons("[data-tech-action]", "tech-action-error");
+  bindTicketActionButtons("[data-ticket-action]", "ticket-action-error");
+
+  /* ------------------------------------------------ manager manual assign */
+  var manualAssignForm = document.getElementById("manual-assign-form");
+  if (manualAssignForm) {
+    var manualAssignError = document.getElementById("manual-assign-error");
+    var manualAssignSubmit = document.getElementById("manual-assign-submit");
+    var manualAssignTicket = manualAssignForm.getAttribute("data-ticket-number");
+    var departmentSelect = document.getElementById("department-id");
+    var technicianSelect = document.getElementById("technician-id");
+
+    // Snapshot every technician option so the list can be filtered by department.
+    var allTechnicianOptions = technicianSelect
+      ? Array.prototype.slice.call(
+          technicianSelect.querySelectorAll("option[data-team-id]")
+        )
+      : [];
+    var preselectedTechnicianId = "";
+    allTechnicianOptions.forEach(function (option) {
+      if (option.selected) {
+        preselectedTechnicianId = option.value;
+      }
+    });
+
+    function fillTechnicians(preserveSelection) {
+      var departmentId = departmentSelect ? departmentSelect.value : "";
+      technicianSelect.innerHTML = "";
+
+      var placeholder = document.createElement("option");
+      placeholder.value = "";
+      technicianSelect.appendChild(placeholder);
+
+      if (!departmentId) {
+        placeholder.textContent = "Choose a department first…";
+        technicianSelect.disabled = true;
+        return;
+      }
+
+      var matches = allTechnicianOptions.filter(function (option) {
+        return option.getAttribute("data-team-id") === departmentId;
+      });
+
+      if (matches.length === 0) {
+        placeholder.textContent = "No technicians in this department";
+        technicianSelect.disabled = true;
+        return;
+      }
+
+      placeholder.textContent = "Choose a technician…";
+      matches.forEach(function (option) {
+        var clone = option.cloneNode(true);
+        clone.selected =
+          preserveSelection && option.value === preselectedTechnicianId;
+        technicianSelect.appendChild(clone);
+      });
+      technicianSelect.disabled = false;
+    }
+
+    if (departmentSelect && technicianSelect) {
+      fillTechnicians(true);
+      departmentSelect.addEventListener("change", function () {
+        fillTechnicians(false);
+      });
+    }
+
+    manualAssignForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      hideFormError(manualAssignError);
+
+      var departmentId = departmentSelect ? departmentSelect.value : "";
+      var technicianId = technicianSelect ? technicianSelect.value : "";
+      if (!departmentId) {
+        showFormError(manualAssignError, "Choose a department first.");
+        return;
+      }
+      if (!technicianId) {
+        showFormError(manualAssignError, "Choose a technician first.");
+        return;
+      }
+
+      var originalLabel = manualAssignSubmit.textContent;
+      manualAssignSubmit.disabled = true;
+      manualAssignSubmit.textContent = "Assigning…";
+
+      try {
+        await Api.post(
+          "/api/v1/tickets/" +
+            encodeURIComponent(manualAssignTicket) +
+            "/manual-assign",
+          {
+            technician_id: Number(technicianId),
+            department_id: Number(departmentId)
+          }
+        );
+        window.location.reload();
+      } catch (error) {
+        showFormError(
+          manualAssignError,
+          error.message || "The ticket could not be assigned."
+        );
+        manualAssignSubmit.disabled = false;
+        manualAssignSubmit.textContent = originalLabel;
+      }
+    });
+  }
+
   /* ------------------------------------------------------------- comments */
   var commentForm = document.getElementById("comment-form");
   if (commentForm) {

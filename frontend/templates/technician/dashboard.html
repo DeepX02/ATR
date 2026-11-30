@@ -1,4 +1,9 @@
 {% extends "base.html" %}
+{% from "partials/badges.html" import status_badge, priority_badge %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tickets.css') }}">
+{% endblock %}
 
 {% block content %}
 <section class="welcome">
@@ -6,8 +11,7 @@
     <p class="eyebrow">Technician workspace</p>
     <h2>Welcome back, {{ g.user.name.split(" ")[0] }}.</h2>
     <p>
-      Your technician account is active. Assigned incidents, status updates and
-      availability controls will appear here as the next modules are enabled.
+      Your assigned incidents, status updates and availability controls are below.
     </p>
   </div>
   <div class="welcome-side">
@@ -28,21 +32,97 @@
 
   <article class="card">
     <header class="card-header">
-      <h2>Assignment queue</h2>
-      <span class="badge badge-neutral">Not yet enabled</span>
-    </header>
-    <div class="empty-state">
-      <div class="empty-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-          <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-5.6 5.6a2 2 0 1 0 2.8 2.8l5.6-5.6a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.8-2.8Z"></path>
-        </svg>
+      <div>
+        <h2>Assignment queue</h2>
+        <p class="card-subtitle">
+          {{ assigned_tickets | length }} ticket{{ "" if assigned_tickets | length == 1 else "s" }} assigned to you
+        </p>
       </div>
-      <h3>Ticket tools are on the way</h3>
-      <p>
-        Assigned incidents, troubleshooting comments, resolution notes and
-        availability controls will be available in this workspace.
-      </p>
-    </div>
+    </header>
+
+    <div id="tech-action-error" class="alert alert-danger" role="alert" hidden style="margin: 0 1.25rem;"></div>
+
+    {% if assigned_tickets %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Ticket</th>
+              <th scope="col">Subject</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Status</th>
+              <th scope="col">Updated</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ticket in assigned_tickets %}
+            <tr>
+              <td class="nowrap">
+                <a class="ticket-number" href="{{ url_for('pages.ticket_detail', number=ticket.ticket_number) }}">
+                  {{ ticket.ticket_number }}
+                </a>
+              </td>
+              <td>
+                <a class="ticket-subject" href="{{ url_for('pages.ticket_detail', number=ticket.ticket_number) }}">
+                  {{ ticket.short_description }}
+                </a>
+                <span class="ticket-submeta">{{ ticket.category.name }}{% if ticket.team %} · {{ ticket.team.name }}{% endif %}</span>
+              </td>
+              <td>{{ priority_badge(ticket.priority) }}</td>
+              <td>{{ status_badge(ticket.status) }}</td>
+              <td class="nowrap muted small">{{ ticket.updated_at | utc("%d %b, %H:%M") }}</td>
+              <td class="nowrap">
+                {% if ticket.status in ("New", "Assigned") %}
+                  <button
+                    class="btn btn-primary btn-sm"
+                    type="button"
+                    data-tech-action="start"
+                    data-ticket-number="{{ ticket.ticket_number }}"
+                  >Start</button>
+                {% endif %}
+                {% if ticket.status in ("In Progress", "Pending") %}
+                  <button
+                    class="btn btn-primary btn-sm"
+                    type="button"
+                    data-tech-action="resolve"
+                    data-ticket-number="{{ ticket.ticket_number }}"
+                  >Resolve</button>
+                {% endif %}
+                {% if ticket.status in ("New", "Assigned", "In Progress", "Pending") %}
+                  <button
+                    class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-tech-action="unassign"
+                    data-ticket-number="{{ ticket.ticket_number }}"
+                  >Unassign</button>
+                {% endif %}
+                <a
+                  class="btn btn-secondary btn-sm"
+                  href="{{ url_for('pages.ticket_detail', number=ticket.ticket_number) }}"
+                >Open</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M4 7a2 2 0 0 1 2-2h9l5 5v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"></path>
+            <path d="M9 12h6M9 16h4"></path>
+          </svg>
+        </div>
+        <h3>No assigned tickets</h3>
+        <p>Tickets assigned to you will appear here.</p>
+      </div>
+    {% endif %}
   </article>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/tickets.js') }}"></script>
 {% endblock %}

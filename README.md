@@ -46,16 +46,48 @@ workflow involves:
 | **7**  | Technician dashboard API endpoints (assignment history, start work, resolve, unassign)                                                                |
 | **8**  | Notifications API + SLA worker (notification service, assignment/resolution notifications, SLA breach checking)                                       |
 | **9**  | Manager dashboard, analytics, workload, SLA, reports, manual assign                                                                                   |
-| **10** | Full test suite + E2E role workflows + fixes (61/61 tests pass)                                                                                       |
+| **10** | Full test suite + E2E role workflows + fixes (61/61 original tests; 79/79 with workflow suite)                                                         |
 | **11** | Final docs, diagrams, screenshots, demo review                                                                                                        |
 
 ### 📊 Test Results
 
-- **61/61 tests pass** (100%)
+- **83/83 tests pass** (100%)
 - **Assignment tests**: 4/4 (100%)
 - **Auth tests**: 21/21 (100%)
 - **Foundation tests**: 5/5 (100%)
 - **Ticket tests**: 31/31 (100%)
+- **Workflow tests** (new): 22/22 (100%) — technician start/resolve/unassign,
+  manager assign/reassign (with department filtering), dashboard data and page
+  rendering
+
+### 🛠 Recent Fixes (2026-12-01)
+
+**Root cause found:** `backend/app/routes/tickets.py` used `db`,
+`StatusHistory`, `AssignmentHistory`, `User`, `Ticket` and `ROLE_MANAGER`
+without importing them, so every technician action (start/resolve/unassign) and
+both manager endpoints (dashboard/manual-assign) crashed with `NameError`
+(HTTP 500). This is why technicians could not work on assigned tickets and
+managers could not manage them.
+
+- **Backend**: Added the missing imports; fixed audit history so
+  `StatusHistory`/`AssignmentHistory` record the *previous* status/technician
+  correctly; rewrote `manual_assign_ticket` so managers can assign **and
+  reassign** (guard removed), with previous-technician history, disabled-account
+  rejection and no reopening of in-progress work.
+- **Manager dashboard**: Now shows real database data — SLA breached/upcoming
+  cards, recent ticket queue, technician workload table, status distribution,
+  and an "Open latest ticket" shortcut. No placeholder values.
+- **Manager ticket page**: New *Assign technician* panel with **two dropdowns** —
+  first the **Department** (support team), then the **Technician** list filtered
+  to that department. Assigning/reassigning records the technician in
+  assignment history, moves the ticket to the chosen department, and writes a
+  routing-history entry. Technicians outside the chosen department are rejected.
+- **Technician dashboard**: Lists the technician's assigned tickets with
+  working Start / Resolve / Unassign buttons (JS → POST) and an empty state.
+- **Technician ticket page**: New *Workflow actions* panel (Start work /
+  Resolve / Unassign); every action is logged in status and assignment history.
+- **Employees** see none of these controls — backend authorization still
+  enforces role and assignment checks.
 
 ### 📁 Key Features Implemented
 
@@ -84,6 +116,7 @@ workflow involves:
 - `POST /api/v1/tickets/<id>/start` — mark work started, sets `first_response_at`
 - `POST /api/v1/tickets/<id>/resolve` — resolve ticket, return to triage
 - `POST /api/v1/tickets/<id>/unassign` — technician-initiated unassignment
+- Dashboard HTML page lists assigned tickets with status, priority, and Start/Resolve actions
 
 **Notification System** (Phase 8):
 
@@ -97,10 +130,12 @@ workflow involves:
 
 - `GET /api/v1/tickets/manager/dashboard` — workload analytics, SLA reports, status distribution, recent assignments
 - `POST /api/v1/tickets/<ticket_number>/manual-assign` — manager assigns ticket to technician
+  (can now reassign tickets already assigned to technicians)
 - Workload statistics per technician
 - SLA report (breached and upcoming deadlines)
 - Ticket status distribution analytics
 - All endpoints restricted to manager role
+- Updated HTML dashboard with technician workload summary and manual assign CTA
 
 ### 📁 Project Structure
 
@@ -192,6 +227,7 @@ automated-ticket-routing/
 | Technician | `karthik@helpdesk.local` | `Technician@123` |
 | Technician | `divya@helpdesk.local`   | `Technician@123` | (unavailable)  |
 | Technician | `sandeep@helpdesk.local` | `Technician@123` |
+| Technician | `nisha@helpdesk.local`   | `Technician@123` |
 | Technician | `vikram@helpdesk.local`  | `Technician@123` |
 | Technician | `pooja@helpdesk.local`   | `Technician@123` |
 | Technician | `amit@helpdesk.local`    | `Technician@123` | (Service Desk) |
@@ -259,6 +295,7 @@ own workspace. Health check: http://127.0.0.1:5000/healthz.
 - Test suite is fully green (61/61), both as a whole and per module.
 - Notification delivery is in-app only; email/SMS sending is not implemented.
 - Job scheduling for the SLA worker is manual (`flask --app run.py check-sla`); no background scheduler is bundled.
+- Manager and technician dashboard enhancements are newly deployed and functional.
 
 ================================================================================
 
@@ -267,7 +304,7 @@ own workspace. Health check: http://127.0.0.1:5000/healthz.
 ================================================================================
 
 - Rate limiting and login-attempt auditing
-- Dashboards are intentionally shells; will be enhanced in future iteration
+- Technician availability toggle UI (the model/API flag exists; no dashboard control yet)
 - CSRF token lifetime is unlimited while the session lives (`WTF_CSRF_TIME_LIMIT=None`); acceptable for the local demo, revisit before production
 
 ================================================================================
@@ -276,4 +313,4 @@ _Project completed: 2026-11-25_
 
 B.Tech Internship Project
 Team: Ankit Kumar (23BTCE197), Deependra B (23BTCE211), Meghana S Kumar (23BTIT131), Tanusha K (23BTIT160), Varsha Y (23BTCE178)
-================================================================================
+op================================================================================

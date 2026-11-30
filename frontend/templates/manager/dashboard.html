@@ -1,4 +1,9 @@
 {% extends "base.html" %}
+{% from "partials/badges.html" import status_badge, priority_badge %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tickets.css') }}">
+{% endblock %}
 
 {% block content %}
 <section class="welcome">
@@ -6,8 +11,8 @@
     <p class="eyebrow">Manager workspace</p>
     <h2>Welcome back, {{ g.user.name.split(" ")[0] }}.</h2>
     <p>
-      Your manager account is active. Workload, SLA and team analytics will appear
-      here, calculated from live database records.
+      Live workload, SLA and status analytics, calculated from the database.
+      Open any ticket to reassign it or follow its progress.
     </p>
   </div>
   <div class="welcome-side">
@@ -15,29 +20,150 @@
   </div>
 </section>
 
-<div class="stack">
-  <div class="grid-2">
-    {% include "partials/account_card.html" %}
-    {% include "partials/security_card.html" %}
+<div class="stats-grid">
+  <article class="stat-card">
+    <span class="stat-label">SLA breached</span>
+    <strong class="stat-value">{{ sla_breached }}</strong>
+    <span class="stat-hint">Open tickets past their deadline</span>
+  </article>
+  <article class="stat-card">
+    <span class="stat-label">SLA due in 24 h</span>
+    <strong class="stat-value">{{ sla_upcoming }}</strong>
+    <span class="stat-hint">Open tickets approaching deadline</span>
+  </article>
+  <article class="stat-card">
+    <span class="stat-label">Unassigned</span>
+    <strong class="stat-value">{{ status_counts.get("New", 0) }}</strong>
+    <span class="stat-hint">New tickets awaiting triage</span>
+  </article>
+  <article class="stat-card stat-card-accent">
+    <span class="stat-label">Open tickets</span>
+    <strong class="stat-value">{{ status_counts.get("Assigned", 0) + status_counts.get("In Progress", 0) + status_counts.get("Pending", 0) }}</strong>
+    <span class="stat-hint">Assigned, in progress or pending</span>
+  </article>
+</div>
+
+<div class="dashboard-layout">
+  <div class="stack">
+    <article class="card">
+      <header class="card-header">
+        <div>
+          <h2>Recent tickets</h2>
+          <p class="card-subtitle">The 10 most recently updated tickets</p>
+        </div>
+      </header>
+      {% if recent_tickets %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Ticket</th>
+              <th scope="col">Subject</th>
+              <th scope="col">Technician</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Status</th>
+              <th scope="col">Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ticket in recent_tickets %}
+            <tr>
+              <td class="nowrap">
+                <a class="ticket-number" href="{{ url_for('pages.ticket_detail', number=ticket.ticket_number) }}">
+                  {{ ticket.ticket_number }}
+                </a>
+              </td>
+              <td>
+                <a class="ticket-subject" href="{{ url_for('pages.ticket_detail', number=ticket.ticket_number) }}">
+                  {{ ticket.short_description }}
+                </a>
+                <span class="ticket-submeta">{{ ticket.category.name }}{% if ticket.team %} · {{ ticket.team.name }}{% endif %}</span>
+              </td>
+              <td>
+                {% if ticket.assigned_technician %}
+                  {{ ticket.assigned_technician.name }}
+                {% else %}
+                  <span class="badge badge-neutral">Unassigned</span>
+                {% endif %}
+              </td>
+              <td>{{ priority_badge(ticket.priority) }}</td>
+              <td>{{ status_badge(ticket.status) }}</td>
+              <td class="nowrap muted small">{{ ticket.updated_at | utc("%d %b, %H:%M") }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <h3>No tickets yet</h3>
+        <p>Tickets raised by employees will appear here.</p>
+      </div>
+      {% endif %}
+    </article>
+
+    <article class="card">
+      <header class="card-header">
+        <h2>Technician workload</h2>
+      </header>
+      {% if tech_workload %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Technician</th>
+              <th scope="col">Active tickets</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in tech_workload %}
+            <tr>
+              <td>{{ row.name }}</td>
+              <td>{{ row.active_tickets }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body">
+        <p class="muted">No active technician assignments right now.</p>
+      </div>
+      {% endif %}
+    </article>
   </div>
 
-  <article class="card">
-    <header class="card-header">
-      <h2>Management overview</h2>
-      <span class="badge badge-neutral">Not yet enabled</span>
-    </header>
-    <div class="empty-state">
-      <div class="empty-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-          <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path>
-        </svg>
+  <div class="stack">
+    {% include "partials/account_card.html" %}
+
+    <article class="card">
+      <header class="card-header">
+        <h2>Status distribution</h2>
+      </header>
+      <div class="card-body detail-list">
+        {% for status in statuses %}
+        <div class="detail-row">
+          <span class="label">{{ status }}</span>
+          <span class="value">{{ status_counts.get(status, 0) }}</span>
+        </div>
+        {% endfor %}
       </div>
-      <h3>Analytics are on the way</h3>
-      <p>
-        Ticket statistics, technician workload, SLA monitoring and reporting will
-        be available here. Only real database values will be displayed.
-      </p>
-    </div>
-  </article>
+    </article>
+
+    <article class="card">
+      <header class="card-header">
+        <h2>Manual assignment</h2>
+      </header>
+      <div class="card-body">
+        <p class="muted small">
+          Open any ticket from the list and use the <strong>Assign technician</strong>
+          panel to assign or reassign it.
+        </p>
+        <a class="btn btn-primary" href="{{ url_for('pages.ticket_detail', number=recent_tickets[0].ticket_number) if recent_tickets else '#' }}">
+          Open latest ticket
+        </a>
+      </div>
+    </article>
+  </div>
 </div>
 {% endblock %}

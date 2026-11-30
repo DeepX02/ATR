@@ -1,22 +1,12 @@
 @echo off
-REM Initialise the project-local MySQL 8 data directory (run once).
+REM Prepare the project-local MySQL 8 instance:
+REM   - initialise .devmysql\data (once)
+REM   - create ticket_routing / ticket_routing_test databases
+REM   - create the ticket_app user used by .env.example
+REM Safe to run again. Requires MySQL Server 8.x installed locally.
 setlocal
-set ROOT=%~dp0..
-set MYSQL_HOME=C:\Program Files\MySQL\MySQL Server 8.0
-set MYSQL_BIN=%MYSQL_HOME%\bin
-
-if exist "%ROOT%\.devmysql\data\mysql" (
-    echo Dev MySQL data directory already initialised.
-    exit /b 0
-)
-
-if not exist "%ROOT%\.devmysql\data" mkdir "%ROOT%\.devmysql\data"
-
-"%MYSQL_BIN%\mysqld.exe" --initialize-insecure --basedir="%MYSQL_HOME%" --datadir="%ROOT%\.devmysql\data"
-if errorlevel 1 (
-    echo Failed to initialise the dev MySQL data directory.
-    exit /b 1
-)
-
-echo Dev MySQL initialised at %ROOT%\.devmysql\data
-echo Next: scripts\start_dev_mysql.bat
+set "ROOT=%~dp0.."
+set "PYTHON=%ROOT%\.venv\Scripts\python.exe"
+if not exist "%PYTHON%" set "PYTHON=python"
+"%PYTHON%" "%ROOT%\scripts\setup_dev_mysql.py" %*
+exit /b %errorlevel%

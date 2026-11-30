@@ -2,7 +2,7 @@
 
 **Project:** Automated Ticket Assignment and Routing System
 **Current phase:** 11 of 11 — COMPLETE
-**Last updated:** 2026-11-29
+**Last updated:** 2026-12-01
 
 ---
 
@@ -241,6 +241,75 @@ Both were fixed and the suite is now fully green, whole and per module.
 - 12 SQLAlchemy models / 13 MySQL tables
 - 59 REST API endpoints across employee, technician and manager roles
 - Git repository initialised with a full Phase 1-11 commit
+
+## 2026-12-01 — Manager and technician workflow fixes (root cause + UI)
+
+### Root cause
+`backend/app/routes/tickets.py` referenced `db`, `StatusHistory`,
+`AssignmentHistory`, `User`, `Ticket` and `ROLE_MANAGER` without importing them.
+Every technician action (`/start`, `/resolve`, `/unassign`) and both manager
+endpoints (`/manager/dashboard`, `/manual-assign`) raised `NameError` → HTTP 500.
+That is why technicians could see nothing workable and managers could not
+interfere with tickets, even though assignments existed in the database.
+
+### Fixes
+- Added the missing imports to `tickets.py`.
+- Fixed audit history in `ticket_start`, `ticket_resolve`, `ticket_unassign`:
+  previous status/technician are now captured before mutation, so
+  StatusHistory/AssignmentHistory entries are correct; `updated_at` refreshed.
+- `manual_assign_ticket` rewritten: managers can assign and reassign (guard
+  removed), previous technician recorded, disabled technicians rejected,
+  in-progress tickets are not reopened to Assigned, invalid JSON returns 400.
+- `manager_dashboard` API route cleaned up (module-level imports).
+- `pages.py`: manager dashboard computes real workload/SLA/status/recent-ticket
+  data; ticket detail passes `is_manager`, `is_assigned_technician`, technicians.
+- Manager dashboard template rewritten with live data (SLA cards, recent
+  tickets, workload table, status distribution, assignment guidance).
+- Technician dashboard lists assigned tickets with working Start/Resolve/
+  Unassign buttons and an empty state.
+- Ticket detail page: technicians get a Workflow actions panel; managers get an
+  Assign technician panel (assign/reassign); employees see neither.
+- `tickets.js`: handlers for technician actions and the manager assign form.
+
+### Verification
+- Seeded demo data (12 users, 15 tickets, 13 assignments, 46 status events).
+- Technician login → 3 assigned tickets; start/comment/resolve all 200; status
+  history `(None→New, New→Assigned, Assigned→In Progress, In Progress→Resolved)`
+  and assignment history `(None→5, 5→None)` correct.
+- Manager dashboard API 200 with real workload, SLA (0 breached / 6 upcoming),
+  status distribution and 10 recent assignments.
+- Manager assign then reassign of INC000012 both 200 with correct history
+  `(None→7, 7→9)`.
+- All role pages render 200; employee ticket view has no manager/technician
+  controls; manager dashboard contains live technician names (no placeholders).
+
+### Tests
+- Added `backend/tests/test_workflow.py` with regression tests covering the
+  previously untested endpoints: technician start/resolve/unassign (including
+  audit-history assertions), role guards, manager assign/reassign, manager
+  dashboard API data, and HTML page rendering for all roles.
+- Full suite: **83/83 passed** (assignment 4, auth 21, foundation 5, tickets 31,
+  workflow 22).
+
+## 2026-12-01 — Manager assignment: department → technician dropdowns
+- The manager's "Assign technician" panel now shows two dropdowns in order:
+  1. **Department** (support team) — preselected to the assigned technician's
+     team, or the ticket's team when unassigned.
+  2. **Technician** — only technicians in the chosen department are listed
+     (JS filters options by `data-team-id`; disabled until a department is
+     chosen).
+- `pages.py:ticket_detail()` passes active departments to the template.
+- `tickets.py:manual_assign_ticket()` accepts optional `department_id`:
+  validates the department, requires the technician to belong to it (422),
+  moves the ticket to the department and writes a `RoutingHistory` entry when
+  the team changes.
+- Added 4 tests (department re-routes ticket + routing history, wrong-department
+  technician rejected, unknown department 404, non-numeric department 400) and
+  updated the manager page test to assert dropdown order.
+- Verified live: assigning INC000012 to Sandeep Rao (Hardware Team) moved the
+  ticket from Service Desk to Hardware Team with routing history; assigning a
+  Network technician under Hardware Team returned 422.
+- Full suite: **83/83 passed**.
 
 ---
 

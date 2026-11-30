@@ -2,13 +2,13 @@
 AUTOMATED TICKET ASSIGNMENT AND ROUTING SYSTEM — PROJECT INFORMATION
 ================================================================================
 
-Last updated : 2026-11-29
+Last updated : 2026-12-01
 Location     : D:\Programs\IPATR\automated-ticket-routing
 Phase        : 11 of 11 complete (full system implementation)
 Status       : Full 11-phase system implementation complete.
                All role-based dashboards (employee, technician, manager) functional.
-               61/61 tests pass (100%): assignment 4/4, auth 21/21, foundation 5/5,
-               tickets 31/31.
+               Technician and manager ticket workflows fixed and verified
+               (start / comment / resolve / unassign / assign / reassign).
 
 ================================================================================
 1. WHAT THIS PROJECT IS
@@ -167,8 +167,8 @@ Phase 11 — Final Docs, Diagrams, Screenshots, Demo Review (COMPLETE)
 4. TEST RESULTS
 ================================================================================
 
-Total: 61 tests across 4 test modules
-Pass Rate: 61/61 (100%)
+Total: 83 tests across 5 test modules
+Pass Rate: 83/83 (100%)
 
 Assignment tests: 4/4 (100%)
 - backend/tests/test_assignment.py — all 4 assignment engine tests pass
@@ -182,6 +182,13 @@ Foundation tests: 5/5 (100%)
 Ticket tests: 31/31 (100%)
 - backend/tests/test_tickets.py — all 31 pass
 - Fully green both as a whole suite and per module
+
+Workflow tests: 22/22 (100%) — added 2026-12-01
+- backend/tests/test_workflow.py — technician start/resolve/unassign,
+  role guards, manager assign/reassign, department-filtered assignment,
+  dashboard API data, HTML page rendering
+- Regression coverage for the missing-import NameError defects and the
+  two-dropdown (department → technician) manager assignment flow
 
 ================================================================================
 5. KEY FEATURES IMPLEMENTED
@@ -343,6 +350,7 @@ Health check: http://127.0.0.1:5000/healthz.
 | Technician  | karthik@helpdesk.local   | Technician@123|
 | Technician  | divya@helpdesk.local     | Technician@123| (unavailable)
 | Technician  | sandeep@helpdesk.local   | Technician@123|
+| Technician  | nisha@helpdesk.local     | Technician@123|
 | Technician  | vikram@helpdesk.local    | Technician@123|
 | Technician  | pooja@helpdesk.local     | Technician@123|
 | Technician  | amit@helpdesk.local      | Technician@123| (Service Desk)
@@ -374,7 +382,7 @@ Never use these credentials outside local development.
 ================================================================================
 
 - Rate limiting and login-attempt auditing
-- Dashboards are intentionally shells; will be enhanced in future iteration
+- Technician availability toggle UI (model/API flag exists; no dashboard control yet)
 - CSRF token lifetime is unlimited while the session lives (WTF_CSRF_TIME_LIMIT=None); acceptable for local demo
 - Project ready for demo review
 
@@ -400,6 +408,62 @@ Never use these credentials outside local development.
 - Added this CHANGE LOG section, which was previously missing.
 - Verified project-local MySQL 8 on port 3307, seeded development database
   (13 tables, 12 users, 15 tickets) and Flask app import/runtime.
+
+2026-12-01 — Manager and technician workflow fixes (root cause + UI)
+- ROOT CAUSE: `backend/app/routes/tickets.py` used `db`, `StatusHistory`,
+  `AssignmentHistory`, `User`, `Ticket` and `ROLE_MANAGER` without importing
+  them. Every technician action (start/resolve/unassign) and both manager
+  endpoints (dashboard/manual-assign) crashed with NameError (HTTP 500), so
+  technicians could not work on assigned tickets and managers could not manage
+  them. Added the missing imports.
+- Fixed audit-history bugs in `ticket_start`, `ticket_resolve` and
+  `ticket_unassign`: previous status/technician were read AFTER mutation, so
+  StatusHistory/AssignmentHistory recorded wrong values. Previous values are
+  now captured before mutation, and `updated_at` is refreshed.
+- `manual_assign_ticket` rewritten: managers can assign AND reassign
+  (double-assignment guard removed), previous technician is recorded in
+  AssignmentHistory, disabled technicians are rejected, status is only set to
+  Assigned for New/Assigned tickets (in-progress work is not reopened), and
+  invalid JSON now returns a clean 400 instead of a crash.
+- `manager_dashboard` API route cleaned up (module-level imports, unused
+  imports removed).
+- `backend/app/routes/pages.py`: manager dashboard now computes real
+  workload/SLA/status/recent-ticket data from the database and lists active
+  technicians; ticket detail page passes `is_manager`,
+  `is_assigned_technician` and the technician list to the template.
+- `frontend/templates/manager/dashboard.html` rewritten with live data: SLA
+  breached/upcoming cards, recent ticket queue, technician workload table,
+  status distribution, manual-assignment guidance.
+- `frontend/templates/technician/dashboard.html` now lists the technician's
+  assigned tickets with working Start/Resolve/Unassign buttons and an empty
+  state.
+- `frontend/templates/tickets/detail.html`: assigned technicians get a
+  Workflow actions panel (Start work / Resolve / Unassign); managers get an
+  Assign technician panel (assign or reassign). Employees see neither.
+- `frontend/js/tickets.js`: added handlers for the technician action buttons
+  and the manager manual-assign form, with confirmation prompts and inline
+  error display.
+- Verified end-to-end with the seeded demo data: technician start/comment/
+  resolve/unassign all return 200 and write correct StatusHistory and
+  AssignmentHistory; manager dashboard API returns real workload, SLA and
+  status data; manager assign and reassign both succeed; employee views stay
+  restricted.
+
+2026-12-01 — Manager assignment: department → technician dropdowns
+- The manager's "Assign technician" panel now has two dropdowns: first the
+  Department (support team), then the Technician list filtered to technicians
+  in that department (options carry data-team-id; JS rebuilds the list on
+  change).
+- `backend/app/routes/pages.py:ticket_detail()` now passes active departments
+  to the template and technicians carry their team IDs.
+- `backend/app/routes/tickets.py:manual_assign_ticket()` accepts an optional
+  `department_id`: validates the department is active, requires the technician
+  to belong to it (422 otherwise), moves the ticket to the department and
+  writes a RoutingHistory entry when the team changes.
+- Added 4 regression tests (department re-routes ticket + routing history,
+  technician outside department rejected, unknown department 404, non-numeric
+  department 400) and updated the page test for the two-dropdown order.
+- Full suite: 83/83 passed.
 
 2026-11-29 — Repository consolidation and push
 - The project root (automated-ticket-routing) is the single Git repository; the
