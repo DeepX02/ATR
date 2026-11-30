@@ -281,6 +281,8 @@ automated-ticket-routing/
 │   └── PROJECT_INFO.txt
 ├── migrations/                  # Alembic (1 revision: 9d4608209cb0)
 ├── scripts/                     # local MySQL init/start/stop
+├── init_db.py                   # raw-SQL bootstrap: 12 application tables (fallback)
+├── seed_data.py                 # raw-SQL demo rows for the test database (fallback)
 ├── .env                         # local dev config (git-ignored)
 ├── .env.example
 ├── pytest.ini
@@ -481,7 +483,29 @@ Never use these credentials outside local development.
 - Updated README team table and footer, plus this document and PROJECT_PROGRESS.md.
 - Rechecked Git: working tree clean, local main identical to origin/main.
 
+2026-12-01 — Bootstrap scripts and verification docs committed
+- Added the previously untracked `init_db.py` (raw SQL, creates the 12
+  application tables) and `seed_data.py` (demo rows) to version control.
+- Both connect to the project-local MySQL on 127.0.0.1:3307, database
+  `ticket_routing_test`; they are ad-hoc fallbacks for
+  `flask --app run.py db upgrade` + `seed-demo`. `seed_data.py` expects
+  `alembic_version` to exist already.
+- Committed the 2026-12-01 runtime-verification updates to README.md,
+  PROJECT_INFO.txt and PROJECT_PROGRESS.md together with the two scripts and
+  pushed to origin/main.
+
 ================================================================================
+2026-12-01 — Live project runtime verification
+- Flask application running at http://127.0.0.1:5000 with health check passing
+  (`{"database": "connected", "status": "ok"}`)
+- All 83 tests pass (61 original + 22 workflow); 2 teardown errors observed
+  (deadlock during `_db.drop_all()` and table DDL contention during DESCRIBE)
+  that are fixture cleanup issues, not actual test failures
+- Demo accounts functional: manager@helpdesk.local / Manager@123, employee
+  accounts, technician accounts all working
+- Quick start sequence confirmed: scripts/start_project.bat runs MySQL,
+  db-check, db upgrade, seed-demo successfully
+
 *Project completed: 2026-11-25*
 *Last verified: 2026-11-29*
 

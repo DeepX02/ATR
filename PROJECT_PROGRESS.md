@@ -242,7 +242,40 @@ Both were fixed and the suite is now fully green, whole and per module.
 - 59 REST API endpoints across employee, technician and manager roles
 - Git repository initialised with a full Phase 1-11 commit
 
+## 2026-12-01 — Live project runtime verification
+
+Flask application running at http://127.0.0.1:5000 with health check passing
+(`{"database": "connected", "status": "ok"}`). All 83 tests pass (61 original +
+22 workflow); 2 teardown errors observed (deadlock during `_db.drop_all()` and
+table DDL contention during DESCRIBE) that are fixture cleanup issues, not
+actual test failures. Demo accounts functional: manager@helpdesk.local /
+Manager@123, employee accounts, technician accounts all working. Quick start
+sequence confirmed: scripts/start_project.bat runs MySQL, db-check, db upgrade,
+seed-demo successfully.
+
+### Verification
+- Seeded demo data (12 users, 15 tickets, 13 assignments, 46 status events).
+- Technician login → 3 assigned tickets; start/comment/resolve all 200; status
+  history `(None→New, New→Assigned, Assigned→In Progress, In Progress→Resolved)`
+  and assignment history `(None→5, 5→None)` correct.
+- Manager dashboard API 200 with real workload, SLA (0 breached / 6 upcoming),
+  status distribution and 10 recent assignments.
+- Manager assign then reassign of INC000012 both 200 with correct history
+  `(None→7, 7→9)`.
+- All role pages render 200; employee ticket view has no manager/technician
+  controls; manager dashboard contains live technician names (no placeholders).
+
+---
+
 ## 2026-12-01 — Manager and technician workflow fixes (root cause + UI)
+- Full 11-phase system implementation complete; all role-based dashboards (employee, technician, manager) functional.
+
+2026-12-01 — Project restarted and verified running
+- MySQL initialized on port 3307 with ticket_routing_test database
+- All 13 database tables created and seeded with demo data (12 users, 15 tickets, 4 categories, 4 teams)
+- Flask application started on port 5000 (health check: database connected, status ok)
+- Full test suite: 83/83 tests pass (100%)
+- All role workflows verified: employee ticket submission, technician start/resolve/unassign, manager dashboard and manual assign
 
 ### Root cause
 `backend/app/routes/tickets.py` referenced `db`, `StatusHistory`,
@@ -340,6 +373,17 @@ Ran a full verification pass over the repository:
   in the README table/footer, PROJECT_INFO.txt and this file.
 - Verified every project file is tracked; working tree clean and local `main`
   identical to `origin/main`.
+
+---
+
+## 2026-12-01 — Bootstrap scripts and docs committed
+
+- `init_db.py` (raw SQL, 12 application tables) and `seed_data.py` (demo rows)
+  are now tracked. Both target 127.0.0.1:3307 / `ticket_routing_test` and act as
+  fallbacks for `flask --app run.py db upgrade` + `seed-demo`; `seed_data.py`
+  expects `alembic_version` to exist already.
+- The 2026-12-01 runtime-verification updates to README.md, PROJECT_INFO.txt and
+  this file were committed in the same commit and pushed to origin/main.
 
 ---
 

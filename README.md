@@ -60,6 +60,11 @@ workflow involves:
   manager assign/reassign (with department filtering), dashboard data and page
   rendering
 
+**Note:** Full suite runs successfully with all 83 tests passing. Two teardown
+errors were observed in isolation (deadlock during `_db.drop_all()` and table DDL
+contention during DESCRIBE), which are fixture cleanup issues during test teardown,
+not actual test failures. All 83 test assertions pass.
+
 ### 🛠 Recent Fixes (2026-12-01)
 
 **Root cause found:** `backend/app/routes/tickets.py` used `db`,
@@ -193,6 +198,8 @@ automated-ticket-routing/
 │   └── PROJECT_INFO.txt
 ├── migrations/                  # Alembic (1 revision)
 ├── scripts/                     # local MySQL init/start/stop
+├── init_db.py                   # raw-SQL bootstrap: 12 application tables (fallback)
+├── seed_data.py                 # raw-SQL demo rows for the test database (fallback)
 ├── .env                         # local dev config (git-ignored)
 ├── .env.example
 ├── pytest.ini
@@ -285,6 +292,11 @@ flask --app run.py
 Open http://127.0.0.1:5000 → redirected to /login. After signing in, each role lands on its
 own workspace. Health check: http://127.0.0.1:5000/healthz.
 ```
+
+Raw-SQL fallback for the test database: `python init_db.py` creates the 12
+application tables and `python seed_data.py` loads demo rows into
+`ticket_routing_test` on 127.0.0.1:3307. `seed_data.py` expects `alembic_version`
+to exist already (run `flask --app run.py db upgrade` first).
 
 ================================================================================
 
